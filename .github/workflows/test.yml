@@ -32,6 +32,16 @@ jobs:
         working-directory: .gno/gnovm
         run: go install ./cmd/gno
 
+      # Resolve gno.land dependencies from onyx-1, the chain Driplock is
+      # deployed on, so the build matches what runs there.
+      - name: Fetch dependencies
+        env:
+          GNOROOT: ${{ github.workspace }}/.gno
+        run: |
+          for pkg in p/schedule r/dripdemo r/driplock; do
+            gno mod download -C "$pkg" -remote-overrides "gno.land=https://rpc.onyx.testnets.gno.land:443"
+          done
+
       - name: Lint
         env:
           GNOROOT: ${{ github.workspace }}/.gno
