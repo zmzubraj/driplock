@@ -13,41 +13,42 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GNO_VERSION: v1.8.0
+      GNOROOT: ${{ github.workspace }}/gno
+    defaults:
+      run:
+        working-directory: driplock
     steps:
+      # Two sibling checkouts: gno must stay outside driplock's gnowork.toml
+      # workspace, or its example packages shadow the real dependencies.
       - uses: actions/checkout@v4
+        with:
+          path: driplock
 
-      - name: Check out gno ${{ env.GNO_VERSION }}
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: gnolang/gno
           ref: ${{ env.GNO_VERSION }}
-          path: .gno
+          path: gno
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: .gno/go.mod
-          cache-dependency-path: .gno/go.sum
+          go-version-file: gno/go.mod
+          cache-dependency-path: gno/go.sum
 
       - name: Install gno
-        working-directory: .gno/gnovm
+        working-directory: gno/gnovm
         run: go install ./cmd/gno
 
       # Resolve gno.land dependencies from onyx-1, the chain Driplock is
       # deployed on, so the build matches what runs there.
       - name: Fetch dependencies
-        env:
-          GNOROOT: ${{ github.workspace }}/.gno
         run: |
           for pkg in p/schedule r/dripdemo r/driplock; do
             gno mod download -C "$pkg" -remote-overrides "gno.land=https://rpc.onyx.testnets.gno.land:443"
           done
 
       - name: Lint
-        env:
-          GNOROOT: ${{ github.workspace }}/.gno
         run: gno lint ./p/... ./r/...
 
       - name: Test
-        env:
-          GNOROOT: ${{ github.workspace }}/.gno
         run: gno test ./p/... ./r/...
