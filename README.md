@@ -40,17 +40,10 @@ The evidence and the alternatives considered are in [docs/RATIONALE.md](docs/RAT
 
 ```mermaid
 flowchart LR
-  sender([Sender]) -- "CreateCoinStreamFor + -send<br/>CreateGRC20StreamFor" --> realm
-  recipient([Recipient]) -- "Withdraw, TransferRecipient,<br/>SetBackup, Ping" --> realm
-  backup([Backup]) -- ClaimAsBackup --> realm
-  anyone([Anyone]) -- WithdrawFor --> realm
-  subgraph realm [r/driplock]
-    streams[(streams)] --- ledger[(escrow ledger<br/>per asset)]
-  end
-  realm -- VestedAt --> schedule[[p/schedule]]
-  realm -- coins --> banker{{chain/banker}}
-  realm -- tokens --> grc20{{grc20reg tokens}}
-  realm -- "Render()" --> gnoweb[gnoweb pages:<br/>stream, Proof of Lock,<br/>statement]
+  callers(["Senders, recipients,<br/>backups, relayers"]) -->|calls| realm["r/driplock<br/>streams and escrow ledger"]
+  realm -->|VestedAt| schedule["p/schedule"]
+  realm -->|pays out| assets["banker and<br/>GRC20 tokens"]
+  realm -->|"Render()"| pages["gnoweb pages"]
 ```
 
 - **`p/schedule`** is pure math with no state, so any realm can import it. `VestedAt` is exact integer arithmetic (`q*e + (r*e)/d`) and cannot overflow for any int64 total up to 50 years.
@@ -67,15 +60,15 @@ A stream moves through these states:
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> BeforeCliff: create
-  BeforeCliff --> Streaming: cliff reached
-  Streaming --> FullyVested: end reached
-  FullyVested --> Completed: recipient withdraws the rest
-  BeforeCliff --> Canceled: sender cancels inside the window
-  Streaming --> Canceled: sender cancels inside the window
-  Canceled --> [*]: vested part stays claimable
-  Completed --> [*]
+  [*] --> BeforeCliff
+  BeforeCliff --> Streaming: cliff
+  Streaming --> FullyVested: end
+  FullyVested --> Completed: withdraw rest
+  BeforeCliff --> Canceled: cancel
+  Streaming --> Canceled: cancel
 ```
+
+A sender can cancel only inside the window fixed at creation. Whatever has vested by then stays claimable by the recipient.
 
 ## Functions
 
