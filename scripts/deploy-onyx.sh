@@ -30,7 +30,7 @@ wait_live() {
     if [[ "$code" == "200" ]]; then echo " ... live"; return 0; fi
     printf "."; sleep 10
   done
-  echo; echo "Still not live after 10 minutes: $path. Stop here and tell Claude." >&2
+  echo; echo "Still not live after 10 minutes: $path. Check the transaction, then rerun; live packages are skipped." >&2
   exit 1
 }
 

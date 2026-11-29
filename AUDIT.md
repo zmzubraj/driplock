@@ -9,7 +9,7 @@
 - Each fix, followed by turning each proof of concept into a regression test (`r/driplock/audit_test.gno`).
 - Mutation checks: disabling a fix makes its regression test fail.
 
-**Who reviewed it:** this is a self-review by the author's tooling, not an independent audit. Treat it as a first pass.
+**Who reviewed it:** the author. This is a self-review, not an independent audit; treat it as a first pass.
 
 ## Summary
 

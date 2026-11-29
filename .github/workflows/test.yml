@@ -1,0 +1,43 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gno:
+    runs-on: ubuntu-latest
+    env:
+      GNO_VERSION: v1.8.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out gno ${{ env.GNO_VERSION }}
+        uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          ref: ${{ env.GNO_VERSION }}
+          path: .gno
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .gno/go.mod
+          cache-dependency-path: .gno/go.sum
+
+      - name: Install gno
+        working-directory: .gno/gnovm
+        run: go install ./cmd/gno
+
+      - name: Lint
+        env:
+          GNOROOT: ${{ github.workspace }}/.gno
+        run: gno lint ./p/... ./r/...
+
+      - name: Test
+        env:
+          GNOROOT: ${{ github.workspace }}/.gno
+        run: gno test ./p/... ./r/...

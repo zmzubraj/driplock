@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" height="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Vested share of a 12-month grant with a 3-month cliff</title>
+  <desc id="d">Nothing vests before month 3. At the cliff, 25% unlocks at once. The continuous schedule then rises every second; the monthly schedule rises in equal steps of one twelfth, and both reach 100% at month 12.</desc>
+  <rect width="800" height="380" rx="12" fill="#1a1a19"/>
+  <text x="64" y="30" font-size="15" font-weight="600" fill="#f0efec">Vested share: 12-month grant, 3-month cliff</text>
+  <g font-size="13" fill="#c3c2b7">
+    <line x1="506" x2="528" y1="26" y2="26" stroke="#2aa3bd" stroke-width="2.5"/><text x="534" y="30">Continuous</text>
+    <line x1="626" x2="648" y1="26" y2="26" stroke="#d95926" stroke-width="2.5"/><text x="654" y="30">Monthly steps</text>
+  </g>
+  <line x1="64" x2="776" y1="328" y2="328" stroke="#383835" stroke-width="1"/>
+  <text x="54" y="332" text-anchor="end" font-size="12" fill="#c3c2b7">0%</text>
+  <line x1="64" x2="776" y1="262" y2="262" stroke="#383835" stroke-width="1"/>
+  <text x="54" y="266" text-anchor="end" font-size="12" fill="#c3c2b7">25%</text>
+  <line x1="64" x2="776" y1="196" y2="196" stroke="#383835" stroke-width="1"/>
+  <text x="54" y="200" text-anchor="end" font-size="12" fill="#c3c2b7">50%</text>
+  <line x1="64" x2="776" y1="130" y2="130" stroke="#383835" stroke-width="1"/>
+  <text x="54" y="134" text-anchor="end" font-size="12" fill="#c3c2b7">75%</text>
+  <line x1="64" x2="776" y1="64" y2="64" stroke="#383835" stroke-width="1"/>
+  <text x="54" y="68" text-anchor="end" font-size="12" fill="#c3c2b7">100%</text>
+  <text x="64" y="350" text-anchor="start" font-size="12" fill="#c3c2b7">Start</text>
+  <text x="242" y="350" text-anchor="middle" font-size="12" fill="#c3c2b7">Month 3</text>
+  <text x="420" y="350" text-anchor="middle" font-size="12" fill="#c3c2b7">Month 6</text>
+  <text x="598" y="350" text-anchor="middle" font-size="12" fill="#c3c2b7">Month 9</text>
+  <text x="776" y="350" text-anchor="end" font-size="12" fill="#c3c2b7">Month 12</text>
+  <line x1="242" x2="242" y1="58" y2="328" stroke="#c3c2b7" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="250" y="72" font-size="12" fill="#c3c2b7">Cliff: 25% unlocks at once</text>
+  <polyline points="64.0,328.0 242.0,328.0 242.0,328.0 242.0,262.0 301.3,262.0 301.3,240.0 360.7,240.0 360.7,218.0 420.0,218.0 420.0,196.0 479.3,196.0 479.3,174.0 538.7,174.0 538.7,152.0 598.0,152.0 598.0,130.0 657.3,130.0 657.3,108.0 716.7,108.0 716.7,86.0 776.0,86.0 776.0,64.0" fill="none" stroke="#d95926" stroke-width="2" stroke-linejoin="round"/>
+  <polyline points="64.0,328.0 242.0,328.0 242.0,262.0 776.0,64.0" fill="none" stroke="#2aa3bd" stroke-width="2" stroke-linejoin="round"/>
+</svg>

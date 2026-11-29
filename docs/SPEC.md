@@ -1,6 +1,6 @@
-# Driplock spec (v0.2, 2026-11-26)
+# Driplock specification (v2)
 
-Verifiable token vesting on gno.land. Built for the Gnome Tavern Hackathon. The function list is in `README.md`; this file fixes the rules and the invariants the tests check.
+The rules the realm enforces and the invariants the test suite checks. The function list is in the [README](../README.md).
 
 ## Parts
 
@@ -39,22 +39,25 @@ At deploy time `zdev` is replaced with the deployer's own address namespace, bec
 | Transfer | Only the recipient. It clears any backup. |
 | Recovery | The recipient sets a backup and an inactivity window (1 day to 10 years). Only the recipient's `Withdraw`, `Ping` and `SetBackup` count as activity. The backup may claim when `now >= lastActive + inactivity`. |
 | Batch | At most 50 entries. The amounts must add up exactly to the coin sent. Every entry is validated before any stream is stored. |
-| History | Each stream keeps its newest 64 events. Statements read at most 100 streams and 500 rows per page. |
-| Proof of Lock | Reads at most 500 live streams per asset. "Live" means still holding funds: a stream leaves the live index once `withdrawn + refunded == total`. |
+| Payments | Only the create functions for coin streams accept `-send`. Every other function refuses attached coins on a direct user call, so a mistaken deposit reverts instead of being trapped. |
+| History | Each stream keeps its creation entry plus its newest 63 events and counts what it trimmed. Statements read the 100 most recent streams of an address, at most 2,000 events, and print 500 rows per page. |
+| Proof of Lock | Reads at most 500 live streams per asset. "Live" means still holding funds: a stream leaves the live index once `withdrawn + refunded == total`. Independently of that cap, it compares the escrow ledger with the realm's real bank or token balance. |
 
 ## Invariants (tested)
 
 1. For every stream, `withdrawn + refunded <= total`, at all times.
 2. `withdrawn` never decreases. A withdraw never pays more than `VestedAt(effectiveNow) - withdrawn`, and always pays the recipient.
 3. After a cancel, `withdrawn + refunded` reaches exactly `total` once the recipient withdraws the rest.
-4. Per asset, the escrow ledger equals the sum over live streams of (unvested + claimable). Proof of Lock shows this as "Reconciled".
+4. Per asset, the escrow ledger equals the sum over live streams of (unvested + claimable), and the realm's real balance covers the ledger. Proof of Lock shows "Reconciled" only when both hold.
 5. Identity always comes from `cur.Previous().Address()`, never from an argument.
 6. Cancel is impossible outside the window fixed at creation.
 7. A relayer cannot reset the recovery timer, and an old owner's backup has no power after a transfer.
 8. State is written before any transfer, and batches are validated before any write.
 9. Render never echoes raw path input, escapes user-supplied values, caps every loop, and makes CSV cells inert in spreadsheets.
+10. A stream's creation entry can never be dropped from its history.
 
 ## Known limits
 
-- A GRC20 token's own admin realm controls its ledger and could burn escrowed balances. Only stream tokens you trust. This cannot affect other tokens.
-- No top-up and no milestone-based release in v0.2.
+- A GRC20 token's own admin realm controls its ledger and could burn escrowed balances. Proof of Lock then shows a warning instead of "Reconciled". This cannot affect other tokens.
+- Past 500 live streams of one asset, Proof of Lock stops itemizing streams; the balance check still runs. See [AUDIT.md](../AUDIT.md), F5.
+- No top-up and no milestone-based release.
