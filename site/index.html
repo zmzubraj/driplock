@@ -31,6 +31,7 @@
       <nav aria-label="Page">
         <a href="#usps">What's different</a>
         <a href="#demo">Demo</a>
+        <a href="#live">Use it</a>
         <a href="#compare">Compare</a>
         <a href="#run">Run it</a>
         <a href="https://github.com/zmzubraj/driplock">GitHub</a>
@@ -170,6 +171,69 @@
     </div>
   </section>
 
+  <section class="live" id="live" aria-labelledby="live-title">
+    <div class="live-inner">
+      <div class="live-intro">
+        <h2 id="live-title">Use it on the testnet</h2>
+        <p>Connect an Adena wallet and start a real stream with testnet GNOT, withdraw from one, or cancel one inside its window. This page never holds a key: it builds the call, and Adena shows it to you before anything is signed.</p>
+        <div class="wallet-bar">
+          <button type="button" class="btn solid" id="wallet-connect">Connect Adena</button>
+          <p class="wallet-state" id="wallet-state" aria-live="polite">Wallet not connected.</p>
+        </div>
+        <p class="fine" id="wallet-help" hidden>Adena was not found. Install it from <a href="https://adena.app">adena.app</a>, or run any of these calls with <code>gnokey</code> using the command at the bottom of this section. Get free testnet GNOT from the <a href="https://faucet.gno.land">faucet</a>.</p>
+        <p class="fine" id="live-count" aria-live="polite"></p>
+      </div>
+
+      <div class="live-forms">
+        <form id="f-create" class="lf" aria-labelledby="fc-title" novalidate>
+          <h3 id="fc-title">Start a stream</h3>
+          <div class="lf-row">
+            <label>Amount, in GNOT<input id="c-amount" inputmode="decimal" autocomplete="off" value="1"></label>
+            <label>Unlocks
+              <select id="c-steps">
+                <option value="continuous">every second</option>
+                <option value="monthly">in monthly steps</option>
+                <option value="quarterly">in quarterly steps</option>
+              </select>
+            </label>
+          </div>
+          <div class="lf-row three">
+            <label>Cliff, in days<input id="c-cliff" inputmode="decimal" autocomplete="off" value="0"></label>
+            <label>Duration, in days<input id="c-duration" inputmode="decimal" autocomplete="off" value="30"></label>
+            <label>Cancel window, in days<input id="c-cancel" inputmode="decimal" autocomplete="off" value="30"></label>
+          </div>
+          <p class="lf-note">A cancel window of 0 means the sender can never cancel. It cannot be longer than the duration.</p>
+          <label class="lf-full">Recipient <span class="lf-hint">leave empty to pay yourself</span>
+            <input id="c-recipient" autocomplete="off" spellcheck="false" placeholder="g1...">
+          </label>
+          <button class="btn solid" type="submit" data-needs-wallet disabled>Start stream</button>
+        </form>
+
+        <div class="lf-side">
+          <form id="f-withdraw" class="lf" aria-labelledby="fw-title" novalidate>
+            <h3 id="fw-title">Withdraw</h3>
+            <p class="lf-note">The recipient collects what has vested.</p>
+            <label>Stream id<input id="w-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
+            <button class="btn solid" type="submit" data-needs-wallet disabled>Withdraw</button>
+          </form>
+          <form id="f-cancel" class="lf" aria-labelledby="fx-title" novalidate>
+            <h3 id="fx-title">Cancel</h3>
+            <p class="lf-note">The sender, inside the cancel window.</p>
+            <label>Stream id<input id="x-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
+            <button class="btn solid" type="submit" data-needs-wallet disabled>Cancel stream</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="live-result info" id="live-result" role="status"><p>Connect a wallet to start. You can read the call for any form below without one.</p></div>
+
+      <div class="live-cmd">
+        <p class="fine">The same call for <code>gnokey</code>, for whichever form you edited last:</p>
+        <pre class="code" id="live-cmd" tabindex="0"></pre>
+      </div>
+    </div>
+  </section>
+
   <article class="essay" id="why" aria-labelledby="why-title">
     <h2 id="why-title">Why I built it</h2>
     <p>Most vesting contracts do their job. What they don't do is let an outsider check them. When a project says its team tokens are locked, holders usually learn the unlock dates from a tracker website, and those sites themselves tell you to verify big unlocks against the original documents.</p>
@@ -212,7 +276,7 @@ gnodev local \
   <section class="todo" aria-labelledby="todo-title">
     <h2 id="todo-title">What's next</h2>
     <ul>
-      <li>A wallet interface. Today you call Driplock with <code>gnokey</code> or gnoweb's built-in forms.</li>
+      <li>GRC20 streams and batch creation in the wallet panel. Today it covers GNOT streams, withdrawals and cancels.</li>
       <li>Releases tied to milestones, not only to dates.</li>
     </ul>
   </section>
@@ -222,6 +286,8 @@ gnodev local \
   <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
 </footer>
 
+<script src="wallet.js" defer></script>
+<script src="live.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
