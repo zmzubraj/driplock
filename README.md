@@ -111,6 +111,9 @@ Only the coin create functions accept `-send`; every other function refuses atta
 
 ## Quick start
 
+**In the browser:** open the [Use it panel](https://driplock.vercel.app/#live) on the website, connect an Adena wallet on Onyx, and start a stream, withdraw or cancel. The page builds the call and Adena shows it to you before anything is signed. Without a wallet extension it prints the same call as a `gnokey` command.
+
+
 Run the three packages on a local node:
 
 ```bash
@@ -167,7 +170,9 @@ A node's default query budget is 3,000,000,000 gas (`DefaultQueryMaxGas`), so a 
 gno test ./p/... ./r/...
 ```
 
-64 tests: 11 in `p/schedule` and 53 in `r/driplock`. CI runs lint and the full suite on gno v1.8.0 for every push.
+64 Gno tests (11 in `p/schedule`, 53 in `r/driplock`) and 15 JavaScript tests for the website's wallet module (`node --test site/test/`). CI runs lint and the Gno suite on gno v1.8.0, plus the wallet tests, on every push.
+
+The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 14 transactions (deploy, demo streams, a cancel refund, a withdrawal, a backup set, and a stray-coin call the realm refuses), each checked against the RPC.
 
 - `p/schedule` is checked against a brute-force reference, for continuous and stepped schedules and extreme totals.
 - `r/driplock` covers creation, withdrawals, cancel windows, step unlocks, batches, payment-guard bypass attempts, recovery and attempts to block it, Proof of Lock reconciliation, statements, pagination and hostile `Render` paths. `audit_test.gno` holds the regression tests from the security review.
@@ -203,9 +208,9 @@ r/driplock/         the realm: escrow, streams, recovery, pages, read APIs
   statement.gno     per-stream history and statements
   render.gno        pages and formatting
 r/dripdemo/         DRIP, a free demo GRC20 with an hourly faucet
-scripts/            build, deploy and seed for onyx-1
-site/               the static website (driplock.vercel.app)
-docs/               specification, design rationale, README images
+scripts/            build, deploy, seed and evidence for onyx-1
+site/               the website (driplock.vercel.app); wallet.js and live.js drive the Adena panel
+docs/               specification, design rationale, on-chain evidence, README images
 ```
 
 ## License

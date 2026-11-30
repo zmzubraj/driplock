@@ -2,6 +2,13 @@
 
 Gno packages cannot be changed once published, so each realm release goes to a new path. The `p/schedule` package and the `r/dripdemo` token are shared by every release.
 
+## Website and evidence (2026-11-30)
+
+No realm change; v2 stays as published.
+
+- The website has a testnet panel: connect an Adena wallet, start a GNOT stream, withdraw or cancel. Terms are checked in the page before the wallet opens, and a `gnokey` command is shown for visitors without a wallet. The module behind it has 15 tests.
+- [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md): 14 real transactions on onyx-1, each verified against the RPC, produced with `scripts/evidence-onyx.sh`.
+
 ## v2 (2026-11-28)
 
 Published at `gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2`, height 1479176. Fixes from the [security review](AUDIT.md):
