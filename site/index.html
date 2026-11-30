@@ -263,6 +263,7 @@
       <p>Streams can unlock every second or in monthly or quarterly steps. One call can set up a whole team (up to fifty people from a single payment). The schedule math is a separate package, so other contracts can import it.</p>
       <p>There are 64 tests: 11 for the schedule math and 53 for the contract. To check that they actually catch mistakes, I broke the code on purpose nine times, one bug at a time. Every time, at least one test failed.</p>
       <p>Before submitting, I reviewed the contract the way an attacker would and wrote down what I found in <a href="https://github.com/zmzubraj/driplock/blob/main/AUDIT.md">AUDIT.md</a>. Nothing let anyone take money they weren't owed, but the proof page trusted its own ledger instead of the real balance, and a stranger could crowd out someone's statement. Those are fixed in the version now on the testnet. It's a self-review, not an independent audit.</p>
+      <p>The rules are also visible on chain. <a href="https://github.com/zmzubraj/driplock/blob/main/docs/ONYX-EVIDENCE.md">ONYX-EVIDENCE.md</a> lists real transactions on the testnet: a cancel that refunds exactly the unvested part, a withdrawal, a backup being set, and a mistaken <code>-send</code> that the realm refuses. Each hash was checked against the chain.</p>
     </div>
     <pre class="code"><code>git clone https://github.com/zmzubraj/driplock
 cd driplock
