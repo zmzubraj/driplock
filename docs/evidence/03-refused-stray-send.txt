@@ -1,0 +1,29 @@
+Enter password.
+GAS WANTED: 50000000
+GAS USED:   3879470
+HEIGHT:     1529460
+EVENTS:     []
+INFO:       vm.version=v1.8.0-rc.1
+TX HASH:    XyzlB0LmAasr7pi3ulxJ7e7f3K4Ba4ABujHEdG6Y8zo=
+--= Error =--
+Data: driplock: this function does not take coins; do not use -send
+Msg Traces:
+    0  github.com/gnolang/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: errors.FmtError{format:"driplock: this function does not take coins; do not use -send", args:[]interface {}(nil)}
+Msg Traces:
+    0  /gnoroot/tm2/pkg/errors/errors.go:103 - VM panic: driplock: this function does not take coins; do not use -send
+Stacktrace:
+panic: driplock: this function does not take coins; do not use -send
+refuseSend at gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2/driplock.gno:478
+Withdraw at gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2/driplock.gno:211
+
+
+Stack Trace:
+    0  /gnoroot/tm2/pkg/errors/errors.go:88
+    1  /gnoroot/tm2/pkg/errors/errors.go:103
+    2  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1560
+    3  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1514
+    4  /usr/local/go/src/runtime/panic.go:783
+... 27 more lines elided,events:[]
+--= /Error =--
+

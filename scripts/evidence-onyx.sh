@@ -38,15 +38,17 @@ mkdir -p "$OUT"
 STEP=0
 # Extra gnokey flags for the next call only (set before a call, cleared by it).
 CALL_FLAGS=()
+CALL_NO=""
 # call <name> <send or ""> <func> <args...>; the output goes to $OUT/<NN>-<name>.txt
 call() {
   local name="$1" send="$2" fn="$3"; shift 3
   local args=(); local a; for a in "$@"; do args+=(-args "$a"); done
   local sendflag=(); [[ -n "$send" ]] && sendflag=(-send "$send")
   STEP=$((STEP + 1))
-  local file; file=$(printf "%s/%02d-%s.txt" "$OUT" "$STEP" "$name")
+  local no="${CALL_NO:-$STEP}"; CALL_NO=""
+  local file; file=$(printf "%s/%02d-%s.txt" "$OUT" "$no" "$name")
   echo
-  echo "== [$STEP] $fn ($name): gnokey will ask for your password"
+  echo "== [$no] $fn ($name): gnokey will ask for your password"
   if [[ -n "${DRY:-}" ]]; then
     echo "gnokey maketx call -pkgpath $PKG -func $fn ${args[*]} ${sendflag[*]:-} ..."
     return 0
@@ -63,8 +65,22 @@ call() {
 # The id of the stream a create call opened, read from its saved output.
 created_id() {
   if [[ -n "${DRY:-}" ]]; then echo 0; return; fi
-  grep -o '([0-9]* uint64)' "$1" | head -1 | tr -dc '0-9'
+  grep -o '([0-9]* uint64)' "$1" | head -1 | sed -E 's/^\(([0-9]+) uint64\)$/\1/'
 }
+
+# Resume after a partial run: RESUME_B=<id> RESUME_A=<id> redoes steps 2, 3, 5
+# and 6 for streams that already exist (the cancel first, since its window is
+# the only thing that runs out).
+if [[ -n "${RESUME_B:-}" && -n "${RESUME_A:-}" ]]; then
+  B_ID="$RESUME_B"; A_ID="$RESUME_A"
+  CALL_NO=5; call cancel-A "" Cancel "$A_ID"
+  CALL_NO=2; call set-backup "" SetBackup "$B_ID" "$BACKUP" 86400
+  CALL_FLAGS=(-simulate skip)
+  CALL_NO=3; call refused-stray-send "1000ugnot" Withdraw "$B_ID" || echo "(refused, as expected)"
+  CALL_NO=6; call withdraw-B "" Withdraw "$B_ID"
+  echo; echo "Done. Streams: B=#$B_ID (withdrawn), A=#$A_ID (canceled)."
+  exit 0
+fi
 
 call create-B "500000ugnot" CreateCoinStreamFor "$ADDR" 0 90 0 0
 B_START=$(date +%s)
