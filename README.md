@@ -170,7 +170,7 @@ A node's default query budget is 3,000,000,000 gas (`DefaultQueryMaxGas`), so a 
 gno test ./p/... ./r/...
 ```
 
-64 Gno tests (11 in `p/schedule`, 53 in `r/driplock`) and 15 JavaScript tests for the website's wallet module (`node --test site/test/`). CI runs lint and the Gno suite on gno v1.8.0, plus the wallet tests, on every push.
+64 Gno tests (11 in `p/schedule`, 53 in `r/driplock`) and 15 JavaScript tests for the website's wallet module (`node --test site/test/wallet.test.js`). CI runs lint and the Gno suite on gno v1.8.0, plus the wallet tests, on every push.
 
 The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 14 transactions (deploy, demo streams, a cancel refund, a withdrawal, a backup set, and a stray-coin call the realm refuses), each checked against the RPC.
 
