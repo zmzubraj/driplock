@@ -52,3 +52,10 @@ jobs:
 
       - name: Test
         run: gno test ./p/... ./r/...
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wallet module tests
+        run: node --test site/test/
