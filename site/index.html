@@ -36,6 +36,7 @@
         <a href="#run">Run it</a>
         <a href="https://github.com/zmzubraj/driplock">GitHub</a>
       </nav>
+      <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
     </div>
   </header>
 
@@ -175,11 +176,8 @@
     <div class="live-inner">
       <div class="live-intro">
         <h2 id="live-title">Use it on the testnet</h2>
-        <p>Connect an Adena wallet and start a real stream with testnet GNOT, withdraw from one, or cancel one inside its window. This page never holds a key: it builds the call, and Adena shows it to you before anything is signed.</p>
-        <div class="wallet-bar">
-          <button type="button" class="btn solid" id="wallet-connect">Connect Adena</button>
-          <p class="wallet-state" id="wallet-state" aria-live="polite">Wallet not connected.</p>
-        </div>
+        <p>Connect an Adena wallet and start a real stream with testnet GNOT or the free DRIP demo token, withdraw from one, or cancel one inside its window. This page never holds a key: it builds the call, and Adena shows it to you before anything is signed.</p>
+        <p class="wallet-state" id="wallet-state" aria-live="polite">Wallet not connected. Use Connect wallet at the top of the page.</p>
         <p class="fine" id="wallet-help" hidden>Adena was not found. Install it from <a href="https://adena.app">adena.app</a>, or run any of these calls with <code>gnokey</code> using the command at the bottom of this section. Get free testnet GNOT from the <a href="https://faucet.gno.land">faucet</a>.</p>
         <p class="fine" id="live-count" aria-live="polite"></p>
       </div>
@@ -187,8 +185,14 @@
       <div class="live-forms">
         <form id="f-create" class="lf" aria-labelledby="fc-title" novalidate>
           <h3 id="fc-title">Start a stream</h3>
-          <div class="lf-row">
-            <label>Amount, in GNOT<input id="c-amount" inputmode="decimal" autocomplete="off" value="1"></label>
+          <div class="lf-row three">
+            <label>Asset
+              <select id="c-asset">
+                <option value="gnot">GNOT</option>
+                <option value="drip">DRIP, the free demo token</option>
+              </select>
+            </label>
+            <label><span id="c-amount-label">Amount, in GNOT</span><input id="c-amount" inputmode="decimal" autocomplete="off" value="1"></label>
             <label>Unlocks
               <select id="c-steps">
                 <option value="continuous">every second</option>
@@ -202,11 +206,15 @@
             <label>Duration, in days<input id="c-duration" inputmode="decimal" autocomplete="off" value="30"></label>
             <label>Cancel window, in days<input id="c-cancel" inputmode="decimal" autocomplete="off" value="30"></label>
           </div>
+          <div class="lf-drip" id="c-drip" hidden>
+            <p class="lf-note">A DRIP stream is one transaction with two calls: let Driplock pull the tokens, then open the stream. Need tokens first? The faucet gives 1,000 DRIP once an hour.</p>
+            <button class="btn" type="button" id="f-faucet" data-needs-wallet disabled>Get 1,000 free DRIP</button>
+          </div>
           <p class="lf-note">A cancel window of 0 means the sender can never cancel. It cannot be longer than the duration.</p>
           <label class="lf-full">Recipient <span class="lf-hint">leave empty to pay yourself</span>
             <input id="c-recipient" autocomplete="off" spellcheck="false" placeholder="g1...">
           </label>
-          <button class="btn solid" type="submit" data-needs-wallet disabled>Start stream</button>
+          <button class="btn solid" type="submit" id="c-submit" data-needs-wallet disabled>Start stream</button>
         </form>
 
         <div class="lf-side">

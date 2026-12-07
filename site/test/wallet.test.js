@@ -146,8 +146,73 @@ test("readStreamCount parses the chain's answer", async () => {
   await assert.rejects(() => W.readStreamCount(async () => ({ json: async () => ({ result: {} }) })));
 });
 
-test("links point at the v2 realm", () => {
-  assert.equal(W.realmUrl(), "https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2");
+test("links point at the v3 realm", () => {
+  assert.equal(W.realmUrl(), "https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3");
   assert.equal(W.streamUrl(3), W.realmUrl() + ":3");
   assert.equal(W.addressUrl(OTHER), W.realmUrl() + ":addr/" + OTHER);
+});
+
+// ---- DRIP (GRC20) streams ----
+
+const REALM_ADDR = "g1rv9dkcs7r8x5hpq2jmv8cuq7pmyjeegn5dap27";
+
+test("a DRIP stream is an approval and a create in one transaction", () => {
+  const r = W.validateCreate({ ...base, unit: "DRIP", amount: "5" });
+  assert.ok(r.ok);
+  const [approve, create] = W.createGrc20Messages(ME, r.value, REALM_ADDR);
+  assert.equal(approve.value.pkg_path, W.CONFIG.drip.realm);
+  assert.equal(approve.value.func, "Approve");
+  assert.deepEqual(approve.value.args, [REALM_ADDR, "5000000"]);
+  assert.equal(create.value.pkg_path, W.CONFIG.realm);
+  assert.equal(create.value.func, "CreateGRC20StreamFor");
+  assert.deepEqual(create.value.args, [ME, W.CONFIG.drip.key, "5000000", "0", "2592000", "0", "2592000"]);
+  assert.equal(create.value.send, "");
+  assert.equal(approve.value.send, "");
+});
+
+test("a DRIP stream needs a real realm address for the approval", () => {
+  const r = W.validateCreate(base);
+  assert.throws(() => W.createGrc20Messages(ME, r.value, ""), /realm address/);
+  assert.throws(() => W.createGrc20Messages(ME, r.value, "<driplock-realm-address>"), /realm address/);
+});
+
+test("amount errors name the asset", () => {
+  assert.match(W.validateCreate({ ...base, unit: "DRIP", amount: "0" }).errors[0], /of DRIP/);
+  assert.match(W.validateCreate({ ...base, amount: "0" }).errors[0], /of GNOT/);
+});
+
+test("the faucet call has no arguments and no payment", () => {
+  const m = W.faucetMessage(ME);
+  assert.equal(m.value.pkg_path, W.CONFIG.drip.realm);
+  assert.equal(m.value.func, "Faucet");
+  assert.deepEqual(m.value.args, []);
+  assert.equal(m.value.send, "");
+});
+
+test("sendTx signs both messages of a DRIP stream together", async () => {
+  const a = fakeAdena();
+  const msgs = W.createGrc20Messages(ME, W.validateCreate(base).value, REALM_ADDR);
+  await W.sendTx(a, msgs);
+  assert.deepEqual(a.calls.find((c) => c[0] === "DoContract")[1].messages, msgs);
+});
+
+test("gnokeyCommand prints one command per message", () => {
+  const msgs = W.createGrc20Messages(ME, W.validateCreate(base).value, REALM_ADDR);
+  const cmd = W.gnokeyCommand(msgs);
+  assert.equal((cmd.match(/gnokey maketx call/g) || []).length, 2);
+  assert.match(cmd, /-func Approve/);
+  assert.match(cmd, /-func CreateGRC20StreamFor/);
+});
+
+test("readRealmAddress reads the realm's address once", async () => {
+  const b64 = Buffer.from('("' + REALM_ADDR + '" .uverse.address)').toString("base64");
+  let hits = 0;
+  const fakeFetch = async (url) => {
+    hits++;
+    assert.match(url, /abci_query/);
+    return { json: async () => ({ result: { response: { ResponseBase: { Data: b64 } } } }) };
+  };
+  assert.equal(await W.readRealmAddress(fakeFetch), REALM_ADDR);
+  assert.equal(await W.readRealmAddress(fakeFetch), REALM_ADDR);
+  assert.equal(hits, 1);
 });

@@ -16,7 +16,12 @@
     chainName: "Gno.land Onyx testnet",
     rpc: "https://rpc.onyx.testnets.gno.land:443",
     web: "https://onyx.testnets.gno.land",
-    realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2",
+    realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3",
+    // The free demo GRC20 token (6 decimals) and the key it is registered under.
+    drip: {
+      realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo",
+      key: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo.DRIP",
+    },
     gasFee: 1000000, // ugnot
     gasWanted: 50000000,
   };
@@ -26,7 +31,8 @@
   var ADDRESS_RE = /^g1[02-9ac-hj-np-z]{38}$/;
   var STEPS = { continuous: 0, monthly: 30 * DAY, quarterly: 90 * DAY };
 
-  // "12.5" GNOT -> 12500000 ugnot, with integer math only. Returns -1 if invalid.
+  // "12.5" -> 12500000 base units (GNOT and DRIP both have 6 decimals), with
+  // integer math only. Returns -1 if invalid.
   function parseGnot(text) {
     var m = /^(\d{1,12})(?:\.(\d{1,6}))?$/.exec(String(text).trim());
     if (!m) return -1;
@@ -44,10 +50,11 @@
   // wallet is opened. The realm still enforces every rule on chain.
   function validateCreate(p) {
     var errors = [];
+    var unit = p.unit || "GNOT";
     var recipient = String(p.recipient || "").trim();
     if (!ADDRESS_RE.test(recipient)) errors.push("The recipient must be a valid g1... address.");
     var ugnot = parseGnot(p.amount);
-    if (ugnot < 0) errors.push("The amount must be a positive number of GNOT with at most 6 decimals.");
+    if (ugnot < 0) errors.push("The amount must be a positive number of " + unit + " with at most 6 decimals.");
     var duration = daysToSeconds(p.durationDays);
     var cliff = daysToSeconds(p.cliffDays);
     var cancel = daysToSeconds(p.cancelDays);
@@ -70,13 +77,13 @@
     return { ok: true, errors: [], value: Number(s) };
   }
 
-  function callMessage(caller, fn, args, sendUgnot) {
+  function callMessage(caller, fn, args, sendUgnot, pkgPath) {
     return {
       type: "/vm.m_call",
       value: {
         caller: caller,
         send: sendUgnot ? sendUgnot + "ugnot" : "",
-        pkg_path: CONFIG.realm,
+        pkg_path: pkgPath || CONFIG.realm,
         func: fn,
         args: args.map(String),
       },
@@ -86,11 +93,23 @@
   function createMessage(caller, v) {
     return callMessage(caller, "CreateCoinStreamFor", [v.recipient, v.cliff, v.duration, v.period, v.cancel], v.ugnot);
   }
+  // A DRIP stream is two calls in one transaction: let the realm pull the
+  // tokens, then open the stream. If the second fails, the first is undone.
+  function createGrc20Messages(caller, v, realmAddress) {
+    if (!ADDRESS_RE.test(realmAddress || "")) throw new Error("The realm address is not known yet.");
+    return [
+      callMessage(caller, "Approve", [realmAddress, v.ugnot], 0, CONFIG.drip.realm),
+      callMessage(caller, "CreateGRC20StreamFor",
+        [v.recipient, CONFIG.drip.key, v.ugnot, v.cliff, v.duration, v.period, v.cancel], 0),
+    ];
+  }
+  function faucetMessage(caller) { return callMessage(caller, "Faucet", [], 0, CONFIG.drip.realm); }
   function withdrawMessage(caller, id) { return callMessage(caller, "Withdraw", [id], 0); }
   function cancelMessage(caller, id) { return callMessage(caller, "Cancel", [id], 0); }
 
   // The same call as a gnokey command, for people without a wallet extension.
   function gnokeyCommand(msg) {
+    if (Array.isArray(msg)) return msg.map(gnokeyCommand).join("\n\n");
     var v = msg.value;
     var parts = ["gnokey maketx call", "-pkgpath " + v.pkg_path, "-func " + v.func];
     v.args.forEach(function (a) { parts.push("-args " + a); });
@@ -137,7 +156,8 @@
 
   async function sendTx(provider, msg) {
     if (!provider) throw WalletError("not-installed", "Adena was not found in this browser.");
-    var data = unwrap(await provider.DoContract({ messages: [msg], gasFee: CONFIG.gasFee, gasWanted: CONFIG.gasWanted }));
+    var messages = Array.isArray(msg) ? msg : [msg];
+    var data = unwrap(await provider.DoContract({ messages: messages, gasFee: CONFIG.gasFee, gasWanted: CONFIG.gasWanted }));
     return { hash: data.hash || "" };
   }
 
@@ -180,8 +200,27 @@
     return Number(m[1]);
   }
 
+  // Reads the realm's own address, which the DRIP approval needs. Cached.
+  var realmAddress = "";
+  async function readRealmAddress(fetchImpl) {
+    if (realmAddress) return realmAddress;
+    var expr = CONFIG.realm + ".Address()";
+    var hex = Array.from(new TextEncoder().encode(expr)).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    var res = await (fetchImpl || fetch)(CONFIG.rpc + '/abci_query?path="vm/qeval"&data=0x' + hex);
+    var body = await res.json();
+    var data = body && body.result && body.result.response && body.result.response.ResponseBase && body.result.response.ResponseBase.Data;
+    if (!data) throw new Error("The realm is not on the chain yet.");
+    var m = /^\("(g1[0-9a-z]{38})"/.exec(typeof atob === "function" ? atob(data) : Buffer.from(data, "base64").toString("utf8"));
+    if (!m) throw new Error("Unexpected answer from the chain.");
+    realmAddress = m[1];
+    return realmAddress;
+  }
+
   return {
     CONFIG: CONFIG,
+    createGrc20Messages: createGrc20Messages,
+    faucetMessage: faucetMessage,
+    readRealmAddress: readRealmAddress,
     parseGnot: parseGnot,
     daysToSeconds: daysToSeconds,
     validateCreate: validateCreate,

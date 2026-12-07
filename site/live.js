@@ -10,11 +10,15 @@
   var el = {
     state: $("wallet-state"), connect: $("wallet-connect"), help: $("wallet-help"),
     result: $("live-result"), cmd: $("live-cmd"), count: $("live-count"),
+    asset: $("c-asset"), amountLabel: $("c-amount-label"), dripBox: $("c-drip"), faucet: $("f-faucet"),
     create: $("f-create"), withdraw: $("f-withdraw"), cancel: $("f-cancel"),
   };
   var account = "";
   var busy = false;
+  var realmAddr = "";
   var lastForm = "create";
+  var HINT_MS = 20000;
+  var unit = function () { return el.asset.value === "drip" ? "DRIP" : "GNOT"; };
 
   function provider() { return window.adena; }
 
@@ -59,7 +63,9 @@
     account = addr;
     el.state.textContent = "Connected: " + short(addr) + " on " + W.CONFIG.chainId;
     el.state.className = "wallet-state on";
-    el.connect.textContent = "Reconnect";
+    el.connect.textContent = short(addr);
+    el.connect.className = "wallet-btn on";
+    el.connect.title = "Connected on " + W.CONFIG.chainId + ". Click to reconnect.";
     var recipient = $("c-recipient");
     if (!recipient.value) recipient.placeholder = addr;
     Array.prototype.forEach.call(document.querySelectorAll("[data-needs-wallet]"), function (b) { b.disabled = false; });
@@ -77,7 +83,7 @@
   function createInput() {
     return {
       recipient: $("c-recipient").value.trim() || account,
-      amount: $("c-amount").value, cliffDays: $("c-cliff").value, durationDays: $("c-duration").value,
+      unit: unit(), amount: $("c-amount").value, cliffDays: $("c-cliff").value, durationDays: $("c-duration").value,
       steps: $("c-steps").value, cancelDays: $("c-cancel").value,
     };
   }
@@ -95,10 +101,16 @@
       var blank = !input.recipient;
       if (blank) input.recipient = standIn;
       var r = W.validateCreate(input);
-      if (r.ok) {
+      if (r.ok && el.asset.value === "drip") {
+        msg = W.createGrc20Messages(caller, r.value, realmAddr || standIn);
+        if (!realmAddr) msg[0].value.args[0] = "<driplock-realm-address>";
+        if (blank) msg[1].value.args[0] = "<recipient-address>";
+      } else if (r.ok) {
         msg = W.createMessage(caller, r.value);
         if (blank) msg.value.args[0] = "<recipient-address>";
       } else problem = r.errors[0];
+    } else if (lastForm === "faucet") {
+      msg = W.faucetMessage(caller);
     } else {
       var id = W.validateId(lastForm === "withdraw" ? $("w-id").value : $("x-id").value);
       if (id.ok) msg = lastForm === "withdraw" ? W.withdrawMessage(caller, id.value) : W.cancelMessage(caller, id.value);
@@ -116,17 +128,35 @@
     if (!built.ok) { sayErrors(built.errors); return; }
     setBusy(true);
     say("info", "Waiting for your wallet. Check the Adena window and approve the call if it looks right.");
+    // If Adena never answers the page (it can happen after the popup closes),
+    // say where the result will show up instead of leaving the page stuck.
+    var settled = false;
+    var hint = setTimeout(function () {
+      if (settled) return;
+      say("info", "Still waiting for the wallet. If you already approved, the call may have gone through without telling this page. Check on the chain:",
+        built.check ? [built.check] : [{ href: W.realmUrl(), label: "The realm on the chain" }]);
+    }, HINT_MS);
     try {
       var res = await W.sendTx(provider(), built.msg);
+      settled = true;
       var links = [];
       if (res.hash) links.push({ href: W.txUrl(res.hash), label: "The transaction, read from the chain" });
       after(links, built);
       say("ok", kind, links);
     } catch (e) {
+      settled = true;
       say("bad", e && e.message ? e.message : "The wallet request failed.");
     } finally {
+      clearTimeout(hint);
       setBusy(false);
     }
+  }
+
+  // The DRIP approval needs the realm's address, read from the chain once.
+  async function ensureRealmAddr() {
+    if (realmAddr) return realmAddr;
+    realmAddr = await W.readRealmAddress();
+    return realmAddr;
   }
 
   // ---- events ----
@@ -153,20 +183,53 @@
 
   el.create.addEventListener("submit", function (ev) {
     ev.preventDefault();
+    if (el.asset.value === "drip") { createDrip(); return; }
     run("Stream created. It appears on your streams page within a block.", function () {
       var r = W.validateCreate(createInput());
-      return r.ok ? { ok: true, msg: W.createMessage(account, r.value), recipient: r.value.recipient } : r;
+      return r.ok ? { ok: true, msg: W.createMessage(account, r.value), recipient: r.value.recipient,
+        check: { href: W.addressUrl(r.value.recipient), label: "Streams of the recipient" } } : r;
     }, function (links, built) {
       links.push({ href: W.addressUrl(built.recipient), label: "Streams of the recipient" });
       links.push({ href: W.realmUrl() + ":lock/coin:ugnot", label: "Proof of Lock for GNOT" });
     });
   });
 
+  async function createDrip() {
+    var r = W.validateCreate(createInput());
+    if (!r.ok) { sayErrors(r.errors); return; }
+    try { await ensureRealmAddr(); } catch (e) { say("bad", "Could not read the realm address from the chain: " + e.message); return; }
+    run("DRIP stream created: the tokens were pulled and the stream opened in one transaction.", function () {
+      return { ok: true, msg: W.createGrc20Messages(account, r.value, realmAddr), recipient: r.value.recipient,
+        check: { href: W.addressUrl(r.value.recipient), label: "Streams of the recipient" } };
+    }, function (links, built) {
+      links.push({ href: W.addressUrl(built.recipient), label: "Streams of the recipient" });
+      links.push({ href: W.realmUrl() + ":lock/grc20:" + W.CONFIG.drip.key, label: "Proof of Lock for DRIP" });
+    });
+  }
+
+  el.faucet.addEventListener("click", function () {
+    lastForm = "faucet";
+    refreshCommand();
+    run("1,000 DRIP sent to your wallet. The faucet allows one claim per hour.", function () {
+      return { ok: true, msg: W.faucetMessage(account) };
+    }, function (links) { links.push({ href: W.CONFIG.web + "/" + W.CONFIG.drip.realm.replace(/^gno\.land\//, ""), label: "The DRIP token" }); });
+  });
+
+  function syncAsset() {
+    var drip = el.asset.value === "drip";
+    el.amountLabel.textContent = "Amount, in " + unit();
+    el.dripBox.hidden = !drip;
+    el.create.querySelector("#c-submit").textContent = drip ? "Approve and start DRIP stream" : "Start stream";
+    refreshCommand();
+    if (drip && !realmAddr) ensureRealmAddr().then(refreshCommand).catch(function () {});
+  }
+  el.asset.addEventListener("change", syncAsset);
+
   el.withdraw.addEventListener("submit", function (ev) {
     ev.preventDefault();
     run("Withdrawal sent. Only the recipient can do this, and the payout is exactly what has vested.", function () {
       var id = W.validateId($("w-id").value);
-      return id.ok ? { ok: true, msg: W.withdrawMessage(account, id.value), id: id.value } : id;
+      return id.ok ? { ok: true, msg: W.withdrawMessage(account, id.value), id: id.value, check: { href: W.streamUrl(id.value), label: "Stream #" + id.value } } : id;
     }, function (links, built) { links.push({ href: W.streamUrl(built.id), label: "Stream #" + built.id }); });
   });
 
@@ -174,7 +237,7 @@
     ev.preventDefault();
     run("Cancel sent. It only works for the sender, inside the cancel window fixed at creation.", function () {
       var id = W.validateId($("x-id").value);
-      return id.ok ? { ok: true, msg: W.cancelMessage(account, id.value), id: id.value } : id;
+      return id.ok ? { ok: true, msg: W.cancelMessage(account, id.value), id: id.value, check: { href: W.streamUrl(id.value), label: "Stream #" + id.value } } : id;
     }, function (links, built) { links.push({ href: W.streamUrl(built.id), label: "Stream #" + built.id }); });
   });
 
@@ -188,5 +251,5 @@
     el.count.textContent = "Read from the chain just now: " + n + " streams exist on the testnet.";
   }).catch(function () { el.count.textContent = ""; });
 
-  refreshCommand();
+  syncAsset();
 })();
