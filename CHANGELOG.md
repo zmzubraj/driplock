@@ -16,7 +16,8 @@ Website, no realm change:
 - Connect wallet sits in the header, stays connected across pages, and has My wallet under it.
 - My wallet shows balances, what is ready to withdraw, what is locked, and every stream the address sends or receives, from `DashboardJSON`.
 - Team payments: paste `address, amount` lines or load a CSV, up to 50 recipients in one `CreateCoinStreamBatch` call.
-- GRC20 streams with the free DRIP token: Approve and create go in one wallet request. This path and the batch form have been exercised against mock wallets only, not yet with a real Adena.
+- GRC20 streams with the free DRIP token: Approve and create go in one wallet request.
+- Checked with a real Adena wallet on v3: a two-person team payment, a DRIP stream, and Withdraw and Cancel from My wallet. The four transactions are in [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md).
 - 45 JavaScript tests (36 wallet module, 9 page structure).
 
 ## Website and evidence (2026-11-30)

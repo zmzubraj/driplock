@@ -41,6 +41,19 @@ The current realm is v3: [`r/g1c4p2…m7s8/driplock/v3`](https://onyx.testnets.g
 
 After these, `DashboardJSON` for the deployer address on v3 lists all four streams, and the lock and statement pages return 200 with a chart.
 
+## Signed in a real wallet on v3 (Adena, 2026-12-07)
+
+These four were sent from the live website (driplock.vercel.app) with an Adena wallet, on the v3 realm. The Withdraw and Cancel clicks came from the My wallet page.
+
+| What it shows | Call | Block | Transaction |
+|---|---|---|---|
+| Pay a team: two streams (0.05 and 0.1 GNOT) opened from one payment of 0.15 GNOT. Streams #5 and #6. | `CreateCoinStreamBatch` | 1690565 | [`4c738210c98d…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x4c738210c98dade4175819062a124479455b8840ce77cfadc8fb523ef52a59cb) |
+| A DRIP stream in one transaction with two calls: the realm is approved to pull 10 DRIP, then pulls it and opens stream #7. | `Approve` + `CreateGRC20StreamFor` | 1690574 | [`7be38ffee696…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x7be38ffee6966ca99095c376a06f33a984abb5af7700b09185d4fc92b3348c3d) |
+| Recipient withdraws all 2 GNOT of stream #3 from My wallet. The event shows exactly 2,000,000 ugnot. | `Withdraw` | 1690585 | [`0b1c31f23122…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x0b1c31f231227d08f2683cb80d09b9e542f9719783d1345b778e6e5aea85c93f) |
+| Sender cancels #6 from My wallet inside its window. 99,895 ugnot returns; the vested 105 ugnot stays claimable. | `Cancel` | 1690591 | [`20ab9fa9bee0…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x20ab9fa9bee03cdac932f440971e3039f590688b88387eaa05b50ed259bbf60f) |
+
+The cancel amounts add up: 99,895 + 105 = 100,000 ugnot. The batch event shows 50,000 and 100,000 ugnot for the two streams, 150,000 in all.
+
 ## Signed in a real wallet (Adena, v2, 2026-12-07)
 
 These three were sent from the website's Use it page by an Adena wallet, not by `gnokey`. They are stream #7 on v2: 0.2 GNOT over 864 seconds, cancelable for the whole 864 seconds.
@@ -80,7 +93,7 @@ The amounts add up: 34,259 + 113,657 + 52,084 = 200,000 ugnot. Read it on the [s
 
 ## What is not shown here
 
-- **v3 with a real wallet.** The Adena transactions above ran on v2, before v3 existed. The My wallet page, the team payment form and the DRIP flow (Approve and create in one request) have been run on v3 only against mock wallets, with real chain reads for My wallet. A signed transaction from them is still to be recorded.
+- **A real wallet on a hardware-style or multi-account setup.** All signed transactions here came from one Adena account, which is also the deployer, so every sender and recipient is the same address. A second account receiving or withdrawing has not been recorded.
 - **The gas of `DashboardJSON`.** A query does not report gas; it answered correctly with four streams.
 - **Claiming as a backup.** The shortest silence period is one day and the demo backup is an address nobody can sign for, so `ClaimAsBackup` is not run on chain. It is covered by the tests in `r/driplock/recovery_test.gno`.
 - **A cancel after the window closes.** That refusal is covered by the tests too. Stream #6's window has now closed, so the realm will also refuse a second cancel.

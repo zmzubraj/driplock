@@ -185,7 +185,7 @@ gno test ./p/... ./r/...
 
 76 Gno tests (11 in `p/schedule`, 65 in `r/driplock`) and 45 JavaScript tests (`node --test site/test/*.test.js`): 36 for the website's wallet module and 9 that check every page's header, links, anchors and scripts. CI runs lint and the Gno suite on gno v1.8.0, plus the JavaScript tests, on every push.
 
-The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 24 transactions (deploys, demo streams, a cancel refund, withdrawals, a backup set, a stray-coin call the realm refuses, and three signed in a real Adena wallet), each checked against the RPC.
+The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 28 transactions (deploys, demo streams, a cancel refund, withdrawals, a backup set, a stray-coin call the realm refuses, and seven signed in a real Adena wallet, including team payments and a DRIP stream), each checked against the RPC.
 
 - `p/schedule` is checked against a brute-force reference, for continuous and stepped schedules and extreme totals.
 - `r/driplock` covers creation, the charts, `DashboardJSON`, withdrawals, cancel windows, step unlocks, batches, payment-guard bypass attempts, recovery and attempts to block it, Proof of Lock reconciliation, statements, pagination and hostile `Render` paths. `audit_test.gno` holds the regression tests from the security review.
