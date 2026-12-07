@@ -35,8 +35,8 @@ Driplock locks GNOT or any GRC20 token and releases it on a schedule: continuous
 The evidence and the alternatives considered are in [docs/RATIONALE.md](docs/RATIONALE.md).
 
 <p align="center">
-  <img src="docs/assets/proof-of-lock.jpg" alt="The live Proof of Lock page for GNOT on the Onyx testnet" width="88%">
-  <br><sub>The live Proof of Lock page for GNOT, rendered by the realm on onyx-1.</sub>
+  <img src="docs/assets/proof-of-lock.jpg" alt="The live Proof of Lock page for GNOT on the Onyx testnet, with the unlock calendar chart" width="88%">
+  <br><sub>The live Proof of Lock page for GNOT on v3, chart and tables both rendered by the realm on onyx-1.</sub>
 </p>
 
 ## How it works
@@ -104,14 +104,19 @@ Only the coin create functions accept `-send`; every other function refuses atta
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/stream.jpg" alt="A stream page with its cancel terms and recovery status"></td>
+    <td width="50%"><img src="docs/assets/stream.jpg" alt="A v3 stream page with its cancel terms, recovery status and unlock-schedule chart"></td>
     <td width="50%"><img src="docs/assets/statement.jpg" alt="A statement page with its CSV export"></td>
   </tr>
   <tr>
-    <td align="center"><sub>A stream: terms in plain words, enforced on chain.</sub></td>
+    <td align="center"><sub>A stream: terms in plain words, plus the unlock-schedule chart the realm draws itself.</sub></td>
     <td align="center"><sub>A statement, with CSV for accounting.</sub></td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/assets/wallet.jpg" alt="The My wallet page: balances, totals by asset and the streams an address receives" width="88%">
+  <br><sub>The website's My wallet page, which reads <code>DashboardJSON</code> for one address. This capture used a read-only stand-in for the wallet connection, so nothing was signed; the numbers are the deployer's real on-chain streams. <code>scripts/capture-screenshots.py</code> remakes all four images.</sub>
+</p>
 
 ## Quick start
 
