@@ -50,7 +50,7 @@ publish() {
 
 publish p/schedule "p/$ADDR/driplock/schedule" 20000000ugnot
 publish r/dripdemo "r/$ADDR/dripdemo" 20000000ugnot
-publish r/driplock "r/$ADDR/$REALM" 50000000ugnot 150000000 # needed about 120M at v2
+publish r/driplock "r/$ADDR/$REALM" 50000000ugnot 250000000 # v2 needed about 120M; v3 has charts and the dashboard
 
 echo
 echo "All three packages are live:"
