@@ -1,0 +1,14 @@
+Enter password.
+(2 uint64)
+
+
+OK!
+GAS WANTED: 50000000
+GAS USED:   13198357
+HEIGHT:     1694148
+STORAGE DELTA:  17648 bytes
+STORAGE FEE:    1764800ugnot
+TOTAL TX COST:  2764800ugnot
+EVENTS:     [{"from":"g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8","to":"g13rfsfsghpxvw7fz0e7c8mpmj8u2lhk5z2nmsdy","coins":[{"denom":"ugnot","amount":400000}]},{"type":"StreamCreated","attrs":[{"key":"id","value":"2"},{"key":"sender","value":"g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8"},{"key":"recipient","value":"g1m6wkm5y80mscmdtse2pe9rxze46257q53lfl5p"},{"key":"kind","value":"coin"},{"key":"asset","value":"ugnot"},{"key":"total","value":"400000"},{"key":"start","value":"1796665083"},{"key":"cliff","value":"1796665083"},{"key":"end","value":"1796665383"},{"key":"period","value":"0"},{"key":"shape","value":"ease-in"},{"key":"cancel_until","value":"1796665383"}],"pkg_path":"gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4"},{"bytes_delta":17648,"fee_delta":{"denom":"ugnot","amount":1764800},"pkg_path":"gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4"}]
+INFO:       
+TX HASH:    vq6iL0PLeahcy5na/I4R6HUUw1txlrvx/0h5gEL1uTQ=

@@ -5,20 +5,20 @@
 <p align="center">
   <a href="https://github.com/zmzubraj/driplock/actions/workflows/test.yml"><img src="https://github.com/zmzubraj/driplock/actions/workflows/test.yml/badge.svg" alt="test"></a>
   <img src="https://img.shields.io/badge/gno-v1.8.0-0c4a55" alt="gno v1.8.0">
-  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3"><img src="https://img.shields.io/badge/onyx--1-live-38c2d6" alt="live on onyx-1"></a>
+  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4"><img src="https://img.shields.io/badge/onyx--1-live-38c2d6" alt="live on onyx-1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3">Live realm</a> ·
-  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3:lock/coin:ugnot">Proof of Lock</a> ·
+  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4">Live realm</a> ·
+  <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4:lock/coin:ugnot">Proof of Lock</a> ·
   <a href="https://driplock.vercel.app">Website</a> ·
   <a href="https://driplock.vercel.app/wallet.html">My wallet</a> ·
   <a href="docs/SPEC.md">Spec</a> ·
   <a href="AUDIT.md">Security review</a>
 </p>
 
-Driplock locks GNOT or any GRC20 token and releases it on a schedule: continuous or in monthly steps, with an optional cliff. The chain itself publishes what is locked, when it unlocks, and who can still take it back. There is no frontend, indexer or server to trust: every page, including its charts, is rendered by the contract from its own state.
+Driplock locks GNOT or any GRC20 token and releases it on a schedule: continuous, in monthly steps, on an ease-in or ease-out curve, or in chosen tranches, with an optional cliff. The chain itself publishes what is locked, when it unlocks, and who can still take it back. There is no frontend, indexer or server to trust: every page, including its charts, is rendered by the contract from its own state.
 
 ## Why
 
@@ -36,7 +36,7 @@ The evidence and the alternatives considered are in [docs/RATIONALE.md](docs/RAT
 
 <p align="center">
   <img src="docs/assets/proof-of-lock.jpg" alt="The live Proof of Lock page for GNOT on the Onyx testnet, with the unlock calendar chart" width="88%">
-  <br><sub>The live Proof of Lock page for GNOT on v3, chart and tables both rendered by the realm on onyx-1.</sub>
+  <br><sub>The live Proof of Lock page for GNOT on v4, chart and tables both rendered by the realm on onyx-1.</sub>
 </p>
 
 ## How it works
@@ -80,7 +80,9 @@ A sender can cancel only inside the window fixed at creation. Whatever has veste
 | `CreateCoinStreamFor(recipient, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds)` | Sender, with `-send` | Times relative to now. `period = 0` is continuous. `cancelSeconds = 0` is never cancelable; equal to `cliffSeconds` means "cancelable only before the cliff". |
 | `CreateCoinStream(recipient, start, cliff, end, period, cancelUntil)` | Sender, with `-send` | The same, with absolute Unix times. |
 | `CreateCoinStreamBatch(recipients, amounts, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds)` | Sender, with `-send` | Up to 50 recipients from one payment. All or nothing. |
-| `CreateGRC20StreamFor(...)`, `CreateGRC20Stream(...)` | Sender: a user or a realm | Pulls an exact amount from an allowance. Approve `Address()` first. |
+| `CreateCoinStreamShaped(recipient, shape, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds)` | Sender, with `-send` | v4. `shape` is `linear`, `ease-in` (slow start, fast finish) or `ease-out` (fast start, slow finish). Cancel refunds what the curve has not yet vested. |
+| `CreateCoinStreamTranches(recipient, offsets, shares, cliffSeconds, cancelSeconds)` | Sender, with `-send` | v4. Up to 24 payouts. `offsets` are seconds after now, rising; the last one is the duration. `shares` are basis points adding up to 10000, for example `"120,240,360"` and `"2500,2500,5000"`. |
+| `CreateGRC20StreamFor(...)`, `CreateGRC20Stream(...)`, `CreateGRC20StreamShaped(...)`, `CreateGRC20StreamTranches(...)` | Sender: a user or a realm | Pulls an exact amount from an allowance. Approve `Address()` first. |
 | `Withdraw(id)` | Recipient | Collects everything vested. Counts as activity. |
 | `WithdrawFor(id)` | Anyone | Triggers the payout; the money always goes to the recipient. |
 | `Cancel(id)` | Sender, inside the window | Refunds the unvested part. The vested part stays with the recipient. |
@@ -96,7 +98,7 @@ Only the coin create functions accept `-send`; every other function refuses atta
 
 | Path | Shows |
 |---|---|
-| `/r/<ns>/driplock/v3` | Usage, value locked per asset, and the latest streams (`?page=N`). |
+| `/r/<ns>/driplock/v4` | Usage, value locked per asset, and the latest streams (`?page=N`). |
 | `:<id>` | One stream: progress, an unlock-schedule chart, amounts, unlock style, cancel terms, recovery status, actions. |
 | `:lock/<asset key>` | Proof of Lock and the unlock calendar as a chart, for example `:lock/coin:ugnot`. |
 | `:addr/<g1...>` | Streams an address receives and sends (`?after=<id>` for the next page). |
@@ -104,7 +106,7 @@ Only the coin create functions accept `-send`; every other function refuses atta
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/stream.jpg" alt="A v3 stream page with its cancel terms, recovery status and unlock-schedule chart"></td>
+    <td width="50%"><img src="docs/assets/stream.jpg" alt="A v4 stream page for a canceled ease-in stream: the chart shows the curve it would have followed and where the sender stopped it"></td>
     <td width="50%"><img src="docs/assets/statement.jpg" alt="A statement page with its CSV export"></td>
   </tr>
   <tr>
@@ -140,11 +142,11 @@ gnodev local -C /path/to/driplock \
 # open http://localhost:8888/r/zdev/driplock
 ```
 
-Or use the live realm (v3) on onyx-1. A 12 GNOT team grant over 12 months in monthly steps, with a 3-month cliff, cancelable only before the cliff:
+Or use the live realm (v4) on onyx-1. A 12 GNOT team grant over 12 months in monthly steps, with a 3-month cliff, cancelable only before the cliff:
 
 ```bash
 M=2592000   # 30 days
-gnokey maketx call -pkgpath gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3 \
+gnokey maketx call -pkgpath gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4 \
   -func CreateCoinStreamFor \
   -args <recipient> -args $((3*M)) -args $((12*M)) -args $M -args $((3*M)) \
   -send 12000000ugnot -gas-fee 1000000ugnot -gas-wanted 80000000 -broadcast \
@@ -164,7 +166,7 @@ The realm follows gno.land's contract review checklist (`docs/resources/gno-ai-c
 - Read APIs return value copies; no internal tree is exported.
 - `Render` validates every path segment, escapes user values, caps every loop, and makes CSV cells inert in spreadsheets.
 
-A self-review on 2026-11-28 found 8 issues. None let anyone take funds they were not owed. Seven are fixed in v2 and one is mitigated; each fix has a regression test. See [AUDIT.md](AUDIT.md). It is not an independent audit. The review covers the v2 code. v3 adds two read-only files, `chart.gno` and `dashboard.gno`, which hold no funds and change no state; they have their own tests but were not part of that review.
+A self-review on 2026-11-28 found 8 issues. None let anyone take funds they were not owed. Seven are fixed in v2 and one is mitigated; each fix has a regression test. See [AUDIT.md](AUDIT.md). It is not an independent audit. The review covers the v2 code. v4 adds curve shapes in a new schedule package and four create functions; they have 24 new tests but were not part of that review. v3 added two read-only files, `chart.gno` and `dashboard.gno`, which hold no funds and change no state; they have their own tests but were not part of that review.
 
 **Known limits:** a GRC20 token's own admin controls its ledger, so stream only tokens you trust (Proof of Lock shows a warning if Driplock's balance is drained). Past 500 live streams of one asset, Proof of Lock stops itemizing streams, but the balance check still runs.
 
@@ -188,9 +190,9 @@ A node's default query budget is 3,000,000,000 gas (`DefaultQueryMaxGas`), so a 
 gno test ./p/... ./r/...
 ```
 
-76 Gno tests (11 in `p/schedule`, 65 in `r/driplock`) and 45 JavaScript tests (`node --test site/test/*.test.js`): 36 for the website's wallet module and 9 that check every page's header, links, anchors and scripts. CI runs lint and the Gno suite on gno v1.8.0, plus the JavaScript tests, on every push.
+100 Gno tests (11 in `p/schedule`, 13 in `p/schedule/v2`, 76 in `r/driplock`) and 54 JavaScript tests (`node --test site/test/*.test.js`): 45 for the website's wallet module and 9 that check every page's header, links, anchors and scripts. CI runs lint and the Gno suite on gno v1.8.0, plus the JavaScript tests, on every push.
 
-The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 36 transactions (deploys, demo streams, a cancel refund, withdrawals, a backup set, a stray-coin call the realm refuses, seven signed in a real Adena wallet, and eight between two different accounts, including team payments and a DRIP stream), each checked against the RPC.
+The rules are also shown on chain: [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md) lists 44 transactions (deploys, demo streams, a cancel refund, withdrawals, a backup set, a stray-coin call the realm refuses, seven signed in a real Adena wallet, eight between two different accounts, and eight for v4: two deploys, tranches, ease-in and ease-out streams, a cancel that follows the curve and two withdrawals), each checked against the RPC.
 
 - `p/schedule` is checked against a brute-force reference, for continuous and stepped schedules and extreme totals.
 - `r/driplock` covers creation, the charts, `DashboardJSON`, withdrawals, cancel windows, step unlocks, batches, payment-guard bypass attempts, recovery and attempts to block it, Proof of Lock reconciliation, statements, pagination and hostile `Render` paths. `audit_test.gno` holds the regression tests from the security review.
@@ -204,16 +206,17 @@ scripts/deploy-onyx.sh <g1 address> <gnokey key>    # publish in order, waiting 
 scripts/seed-onyx-demo.sh <g1 address> <gnokey key> # optional demo streams
 ```
 
-gnokey asks for the key's password on each transaction; the scripts never read or store it. Published packages cannot change, so a new realm version goes to a new path: set `REALM=driplock/v3` (or `v4`, and so on) for all three scripts. Onyx storage costs 100 ugnot per byte; each command caps its deposit.
+gnokey asks for the key's password on each transaction; the scripts never read or store it. Published packages cannot change, so a new realm version goes to a new path: set `REALM=driplock/v4` (or `v5`, and so on) for all the scripts. Onyx storage costs 100 ugnot per byte; each command caps its deposit.
 
 ## Deployments
 
 | Version | Path on onyx-1 | Notes |
 |---|---|---|
-| v3 | [`r/g1c4p2…m7s8/driplock/v3`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3) | Current. On-chain SVG charts and `DashboardJSON`. Realm address `g1xjjk2t8aq2k87qtyuwc3rax22vnk0hppp0nl8n`. The website uses it. |
+| v4 | [`r/g1c4p2…m7s8/driplock/v4`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4) | Current. Curve shapes: ease-in, ease-out and up to 24 tranches, on `p/schedule/v2`. Realm address `g13rfsfsghpxvw7fz0e7c8mpmj8u2lhk5z2nmsdy`. The website uses it. |
+| v3 | [`r/g1c4p2…m7s8/driplock/v3`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3) | On-chain SVG charts and `DashboardJSON`. Realm address `g1xjjk2t8aq2k87qtyuwc3rax22vnk0hppp0nl8n`. |
 | v2 | [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2) | Security review fixes. Realm address `g1rv9dkcs7r8x5hpq2jmv8cuq7pmyjeegn5dap27`. Most of the on-chain evidence was recorded here. |
 | v1 | [`r/g1c4p2…m7s8/driplock`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock) | First release, shown in the demo video. |
-| shared | [`p/g1c4p2…m7s8/driplock/schedule`](https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule), [`r/g1c4p2…m7s8/dripdemo`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo) | The schedule package and the DRIP demo token, used by every version. |
+| shared | [`p/g1c4p2…m7s8/driplock/schedule`](https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule) (v1 to v3), [`p/g1c4p2…m7s8/driplock/schedule/v2`](https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule/v2) (v4), [`r/g1c4p2…m7s8/dripdemo`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo) | The schedule package and the DRIP demo token, used by every version. |
 
 Release notes are in [CHANGELOG.md](CHANGELOG.md).
 

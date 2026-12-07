@@ -1,6 +1,18 @@
 # Changelog
 
-Gno packages cannot be changed once published, so each realm release goes to a new path. The `p/schedule` package and the `r/dripdemo` token are shared by every release.
+Gno packages cannot be changed once published, so each realm release goes to a new path. The `p/schedule` and `p/schedule/v2` packages and the `r/dripdemo` token are shared between releases.
+
+## v4: curve shapes (2026-12-07)
+
+v4 is published at `gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4` (realm address `g13rfsfsghpxvw7fz0e7c8mpmj8u2lhk5z2nmsdy`, height 1694096), on the new `p/schedule/v2` package (height 1694082). Same escrow, payment and cancel rules as v3.
+
+- Ease-in (slow start, fast finish), ease-out (fast start, slow finish) and up to 24 chosen tranches, besides linear and stepped. `CreateCoinStreamShaped`, `CreateCoinStreamTranches` and the two GRC20 versions. Cancel refunds the part the curve has not yet vested.
+- Exact integer math: 128-bit multiplication for the squares, checked at the 50-year and maximum-amount limits.
+- Stream pages, the dashboard JSON, the `StreamCreated` event and the SVG chart show and draw the shape.
+- Chart fix: the "now" label no longer prints over "sender can cancel".
+- The Start a stream form has a curve selector and a tranches box; the website now uses v4.
+- 24 new Gno tests (13 in the schedule v2 package, 11 in the realm), 100 in total, and 9 new JavaScript tests, 54 in total.
+- Evidence: eight transactions on v4 (two deploys, three shaped streams, a cancel that follows the curve, two withdrawals, one of them exactly 50% of a tranche stream). `scripts/evidence-shapes-v4.sh`, `docs/evidence/shapes-v4/`, [docs/ONYX-EVIDENCE.md](docs/ONYX-EVIDENCE.md).
 
 ## v3 and the multi-page site (2026-12-07)
 

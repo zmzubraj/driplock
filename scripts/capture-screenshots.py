@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Captures the README screenshots from the live v3 realm and the live site.
+"""Captures the README screenshots from the live realm (v4 by default) and the site.
 
 Read-only: it only loads public pages. For the My wallet page it injects a tiny
 stand-in for the Adena provider that returns the deployer's public address, so
@@ -13,9 +13,10 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "assets")
 OWNER = "g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8"
-REALM = f"https://onyx.testnets.gno.land/r/{OWNER}/driplock/v3"
+VER = os.environ.get("VER", "v4")
+REALM = f"https://onyx.testnets.gno.land/r/{OWNER}/driplock/{VER}"
 SITE = os.environ.get("SITE", "https://driplock.vercel.app")
-STREAM = os.environ.get("STREAM", "1")
+STREAM = os.environ.get("STREAM", "2")  # on v4, #2 is the canceled ease-in stream
 
 MOCK = """
 // The real extension answers over message passing, so a reply is never instant.

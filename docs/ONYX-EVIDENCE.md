@@ -8,7 +8,7 @@ Verify any row yourself:
 curl -s "https://rpc.onyx.testnets.gno.land:443/tx?hash=0x<hash>"
 ```
 
-The current realm is v3: [`r/g1c4p2…m7s8/driplock/v3`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3). Most of the evidence below was recorded on v2, [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2); v3 keeps the same escrow, payment and cancel code and adds charts and `DashboardJSON`. Raw `gnokey` output for the transactions recorded by [`scripts/evidence-onyx.sh`](../scripts/evidence-onyx.sh) is kept in [`evidence/`](evidence/).
+The current realm is v4: [`r/g1c4p2…m7s8/driplock/v4`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4). Most of the evidence below was recorded on v2, [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2); v3 keeps the same escrow, payment and cancel code and adds charts and `DashboardJSON`; v4 adds curve shapes (its transactions are at the end). Raw `gnokey` output for the transactions recorded by [`scripts/evidence-onyx.sh`](../scripts/evidence-onyx.sh) is kept in [`evidence/`](evidence/).
 
 ## Deployment
 
@@ -118,3 +118,18 @@ The two refusals are recorded in blocks, so they have hashes. Both withdrawals p
 - **A cancel after the window closes.** That refusal is covered by the tests too. Stream #6's window has now closed, so the realm will also refuse a second cancel.
 
 Testnet only. The testnet may be reset, in which case these transactions disappear with it.
+
+## v4 curve shapes (gnokey, 2026-12-07)
+
+v4 is published at [`r/g1c4p2…m7s8/driplock/v4`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4) (realm address `g13rfsfsghpxvw7fz0e7c8mpmj8u2lhk5z2nmsdy`), on the new [`p/…/driplock/schedule/v2`](https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule/v2) package. Eight transactions, all successful, each fetched back from the RPC. Raw `gnokey` output: [`evidence/shapes-v4/`](evidence/shapes-v4/), produced by [`scripts/evidence-shapes-v4.sh`](../scripts/evidence-shapes-v4.sh). The timing in the last three rows (about 83 s and about 140 s into the stream) is worked back from the amounts the chain returned, not read from a clock; the amounts themselves are the chain's.
+
+| What it shows | Call | Block | Transaction |
+|---|---|---|---|
+| Publishes the `p/schedule/v2` package (curve shapes). Gas used 27,994,153. | `addpkg` | 1694082 | [`9307c9f4f3e1…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x9307c9f4f3e14cb66105c1e458c5b48608d38f8c22827aff0d17c0ef50900e55) |
+| Publishes the v4 realm. Gas used 168,891,659. | `addpkg` | 1694096 | [`37dcc61b0b1e…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x37dcc61b0b1e291396a82d30faa28474bd3576aa07ede46b6cd15bc36ead270b) |
+| Stream #1: 0.4 GNOT in three tranches, 25% at 120 s, 25% at 240 s, 50% at 360 s, sender and recipient the deployer. | `CreateCoinStreamTranches` | 1694146 | [`eec8ec425634…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xeec8ec4256345918c9853480fac5683aa43a8a1892ae214689a2854b923bb378) |
+| Stream #2: 0.4 GNOT on an ease-in curve over 300 s, for the second account, cancelable for 300 s. | `CreateCoinStreamShaped` | 1694148 | [`beaea22f43cb…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xbeaea22f43cb79a85ccb99dafc8e11e87514c35b7196bbf1ff48798042f5b934) |
+| Stream #3: 0.4 GNOT on an ease-out curve over 300 s, for the second account, never cancelable. | `CreateCoinStreamShaped` | 1694150 | [`941e49a822c4…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x941e49a822c4b6ae86775434fe60cced6c83b20e765969425f299084b7cb4291) |
+| The sender cancels the ease-in stream. The refund is 369,383 ugnot: only 30,617 had vested, about 8% of the total, at about 83 s of 300. A linear stream would have vested about 28% by then. | `Cancel` | 1694170 | [`1e062ced50b3…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x1e062ced50b313a849f5f82d9108512d3586037b5a49fb33adaa7a2ddf1ebebb) |
+| The second account withdraws the ease-out stream: 286,222 ugnot, which is about 72% of the total, at about 140 s of 300. A linear stream would have released about 47%. | `Withdraw` | 1694187 | [`5c76efc0333c…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x5c76efc0333c706dc7b3dca471c2d5ee1e313f76766b2c2f5ca384e59324433c) |
+| The tranches stream pays exactly 200,000 ugnot, 50% of 0.4 GNOT, once the second tranche is due. | `Withdraw` | 1694216 | [`5e9a299d4e7f…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x5e9a299d4e7f12152dfb2a73fe1e82dd5d7c43a53df6ec80ac9b042a8c1c65cd) |
