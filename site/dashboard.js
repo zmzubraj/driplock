@@ -101,6 +101,15 @@
     return b;
   }
 
+  // How the stream unlocks, in words: the curve, then the step if there is one.
+  function unlockText(s) {
+    if (s.shape === "tranches") return "in " + (s.tranches ? s.tranches.length : "several") + " tranches";
+    var curve = s.shape === "ease-in" ? "slowly at first, faster toward the end"
+      : s.shape === "ease-out" ? "fast at first, slower toward the end" : "";
+    var step = s.period ? "in steps of " + span(s.period) : "every second";
+    return curve ? curve + ", " + step : (s.period ? step : "continuously, every second");
+  }
+
   function detailList(s, receiving) {
     var dl = node("dl", "dash-detail");
     function add(k, v) { dl.appendChild(node("dt", "", k)); dl.appendChild(node("dd", "", v)); }
@@ -113,7 +122,7 @@
     add("Start", when(s.start));
     add("Cliff", s.cliff > s.start ? when(s.cliff) : "none");
     add("End", when(s.end));
-    add("Unlocks", s.period ? "in steps of " + span(s.period) : "continuously, every second");
+    add("Unlocks", unlockText(s));
     add("Cancel", s.canceled ? "canceled " + when(s.canceledAt)
       : s.cancelUntil ? (s.cancelOpen ? "sender can cancel until " + when(s.cancelUntil) : "window closed " + when(s.cancelUntil))
       : "never cancelable");

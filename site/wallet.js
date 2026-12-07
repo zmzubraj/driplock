@@ -16,7 +16,7 @@
     chainName: "Gno.land Onyx testnet",
     rpc: "https://rpc.onyx.testnets.gno.land:443",
     web: "https://onyx.testnets.gno.land",
-    realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3",
+    realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4",
     // The free demo GRC20 token (6 decimals) and the key it is registered under.
     drip: {
       realm: "gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo",
@@ -30,6 +30,37 @@
   var MAX_DURATION = 50 * 365 * DAY; // the schedule package's limit
   var ADDRESS_RE = /^g1[02-9ac-hj-np-z]{38}$/;
   var STEPS = { continuous: 0, monthly: 30 * DAY, quarterly: 90 * DAY };
+  var SHAPES = ["linear", "ease-in", "ease-out", "tranches"];
+  var MAX_TRANCHES = 24; // the schedule package's limit
+
+  // "30, 25" per line: after 30 days, 25% unlocks. The days rise, the last day
+  // is the duration, and the percentages add up to 100 (at most 2 decimals).
+  function parseTranches(text) {
+    var offsets = [], shares = [], errors = [];
+    String(text || "").split(/\r?\n/).forEach(function (raw, i) {
+      var line = raw.trim();
+      if (!line || line.charAt(0) === "#") return;
+      var parts = line.split(/[\s,;=]+/).filter(Boolean);
+      var n = i + 1;
+      if (parts.length !== 2) { errors.push("Tranche line " + n + ": write the day and the percent, for example 30, 25"); return; }
+      var secs = daysToSeconds(parts[0]);
+      var pm = /^(\d{1,3})(?:\.(\d{1,2}))?%?$/.exec(parts[1]);
+      if (!(secs >= 1)) { errors.push("Tranche line " + n + ": the day must be a positive number."); return; }
+      if (!pm) { errors.push("Tranche line " + n + ": the percent must be a number with at most 2 decimals."); return; }
+      var bps = Number(pm[1]) * 100 + Number((pm[2] || "").padEnd(2, "0"));
+      if (!(bps >= 1)) { errors.push("Tranche line " + n + ": the percent must be above 0."); return; }
+      offsets.push(secs);
+      shares.push(bps);
+    });
+    if (errors.length === 0) {
+      if (offsets.length === 0) errors.push("Add at least one tranche line: a day and a percent.");
+      if (offsets.length > MAX_TRANCHES) errors.push("At most " + MAX_TRANCHES + " tranches.");
+      for (var i = 1; i < offsets.length; i++) if (offsets[i] <= offsets[i - 1]) { errors.push("The tranche days must rise from line to line."); break; }
+      var sum = shares.reduce(function (a, b) { return a + b; }, 0);
+      if (offsets.length && sum !== 10000) errors.push("The percentages add up to " + (sum / 100) + ", not 100.");
+    }
+    return { offsets: offsets, shares: shares, errors: errors };
+  }
 
   // "12.5" -> 12500000 base units (GNOT and DRIP both have 6 decimals), with
   // integer math only. Returns -1 if invalid.
@@ -60,23 +91,41 @@
     return {
       ok: errors.length === 0,
       errors: errors,
-      value: { recipient: recipient, ugnot: ugnot, cliff: sc.value.cliff, duration: sc.value.duration, period: sc.value.period, cancel: sc.value.cancel },
+      value: Object.assign({ recipient: recipient, ugnot: ugnot }, sc.value),
     };
   }
 
   // The schedule part shared by single and batch creation.
   function validateSchedule(p) {
     var errors = [];
+    var shape = p.shape === undefined || p.shape === "" ? "linear" : p.shape;
+    if (SHAPES.indexOf(shape) < 0) errors.push("Choose a curve: linear, ease-in, ease-out or tranches.");
+    var tr = { offsets: [], shares: [] };
     var duration = daysToSeconds(p.durationDays);
+    if (shape === "tranches") {
+      // The last tranche day is the duration, so the field is not used.
+      tr = parseTranches(p.tranches);
+      errors = errors.concat(tr.errors);
+      duration = tr.offsets.length ? tr.offsets[tr.offsets.length - 1] : NaN;
+    }
     var cliff = daysToSeconds(p.cliffDays);
     var cancel = daysToSeconds(p.cancelDays);
-    if (!(duration >= 1 && duration <= MAX_DURATION)) errors.push("The duration must be between 1 second and 50 years.");
+    if (!(duration >= 1 && duration <= MAX_DURATION)) {
+      if (shape !== "tranches") errors.push("The duration must be between 1 second and 50 years.");
+      else if (!tr.errors.length) errors.push("The last tranche day must be within 50 years.");
+    }
     if (!(cliff >= 0) || (duration >= 1 && cliff > duration)) errors.push("The cliff must be between 0 and the duration.");
     if (!(cancel >= 0) || (duration >= 1 && cancel > duration)) errors.push("The cancel window must be between 0 and the duration.");
-    var period = Object.prototype.hasOwnProperty.call(STEPS, p.steps) ? STEPS[p.steps] : NaN;
-    if (isNaN(period)) errors.push("Choose how the stream unlocks.");
-    else if (duration >= 1 && period > duration) errors.push("A step cannot be longer than the whole duration.");
-    return { errors: errors, value: { cliff: cliff, duration: duration, period: period, cancel: cancel } };
+    var period = 0;
+    if (shape !== "tranches") {
+      period = Object.prototype.hasOwnProperty.call(STEPS, p.steps) ? STEPS[p.steps] : NaN;
+      if (isNaN(period)) errors.push("Choose how the stream unlocks.");
+      else if (duration >= 1 && period > duration) errors.push("A step cannot be longer than the whole duration.");
+    }
+    return {
+      errors: errors,
+      value: { cliff: cliff, duration: duration, period: period, cancel: cancel, shape: shape, offsets: tr.offsets, shares: tr.shares },
+    };
   }
 
   var MAX_BATCH = 50; // the realm's MaxBatch
@@ -146,17 +195,32 @@
     };
   }
 
+  // The call that matches the chosen curve: plain, shaped or tranches.
+  function createCall(v, token) {
+    var head = token ? [v.recipient, token.key, token.amount] : [v.recipient];
+    if (v.shape === "tranches") {
+      return { fn: token ? "CreateGRC20StreamTranches" : "CreateCoinStreamTranches",
+        args: head.concat([v.offsets.join(","), v.shares.join(","), v.cliff, v.cancel]) };
+    }
+    if (v.shape && v.shape !== "linear") {
+      return { fn: token ? "CreateGRC20StreamShaped" : "CreateCoinStreamShaped",
+        args: head.concat([v.shape, v.cliff, v.duration, v.period, v.cancel]) };
+    }
+    return { fn: token ? "CreateGRC20StreamFor" : "CreateCoinStreamFor", args: head.concat([v.cliff, v.duration, v.period, v.cancel]) };
+  }
+
   function createMessage(caller, v) {
-    return callMessage(caller, "CreateCoinStreamFor", [v.recipient, v.cliff, v.duration, v.period, v.cancel], v.ugnot);
+    var c = createCall(v, null);
+    return callMessage(caller, c.fn, c.args, v.ugnot);
   }
   // A DRIP stream is two calls in one transaction: let the realm pull the
   // tokens, then open the stream. If the second fails, the first is undone.
   function createGrc20Messages(caller, v, realmAddress) {
     if (!ADDRESS_RE.test(realmAddress || "")) throw new Error("The realm address is not known yet.");
+    var c = createCall(v, { key: CONFIG.drip.key, amount: v.ugnot });
     return [
       callMessage(caller, "Approve", [realmAddress, v.ugnot], 0, CONFIG.drip.realm),
-      callMessage(caller, "CreateGRC20StreamFor",
-        [v.recipient, CONFIG.drip.key, v.ugnot, v.cliff, v.duration, v.period, v.cancel], 0),
+      callMessage(caller, c.fn, c.args, 0),
     ];
   }
   function faucetMessage(caller) { return callMessage(caller, "Faucet", [], 0, CONFIG.drip.realm); }
@@ -388,6 +452,7 @@
     parseGnot: parseGnot,
     daysToSeconds: daysToSeconds,
     parseBatch: parseBatch,
+    parseTranches: parseTranches,
     validateBatch: validateBatch,
     batchMessage: batchMessage,
     MAX_BATCH: MAX_BATCH,

@@ -44,8 +44,20 @@
       recipient: $("c-recipient").value.trim() || account(),
       unit: unit(), amount: $("c-amount").value, cliffDays: $("c-cliff").value, durationDays: $("c-duration").value,
       steps: $("c-steps").value, cancelDays: $("c-cancel").value,
+      shape: $("c-shape").value, tranches: $("c-tranches").value,
     };
   }
+
+  // Tranches set their own duration and have no step period; hide what does
+  // not apply to the chosen curve.
+  function syncShape() {
+    var tranches = $("c-shape").value === "tranches";
+    $("c-tranches-box").hidden = !tranches;
+    $("c-steps").disabled = tranches;
+    $("c-duration").disabled = tranches;
+  }
+  $("c-shape").addEventListener("change", function () { syncShape(); lastForm = "create"; refreshCommand(); });
+  syncShape();
 
   function batchInput() {
     return { list: el.bList.value, cliffDays: $("b-cliff").value, durationDays: $("b-duration").value,

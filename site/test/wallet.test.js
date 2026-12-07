@@ -146,8 +146,8 @@ test("readStreamCount parses the chain's answer", async () => {
   await assert.rejects(() => W.readStreamCount(async () => ({ json: async () => ({ result: {} }) })));
 });
 
-test("links point at the v3 realm", () => {
-  assert.equal(W.realmUrl(), "https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3");
+test("links point at the v4 realm", () => {
+  assert.equal(W.realmUrl(), "https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v4");
   assert.equal(W.streamUrl(3), W.realmUrl() + ":3");
   assert.equal(W.addressUrl(OTHER), W.realmUrl() + ":addr/" + OTHER);
 });
@@ -360,4 +360,82 @@ test("validateCreate still reports the same errors after the schedule split", ()
   const r = W.validateCreate({ ...base, amount: "x", durationDays: "0" });
   assert.equal(r.ok, false);
   assert.equal(r.errors.length, 2);
+});
+
+// ---- curve shapes (realm v4) ----
+
+test("a curve becomes the realm's CreateCoinStreamShaped call", () => {
+  const r = W.validateCreate({ ...base, shape: "ease-in" });
+  assert.ok(r.ok, r.errors.join("; "));
+  const msg = W.createMessage(ME, r.value);
+  assert.equal(msg.value.func, "CreateCoinStreamShaped");
+  assert.deepEqual(msg.value.args, [ME, "ease-in", "0", "2592000", "0", "2592000"]);
+  const out = W.validateCreate({ ...base, shape: "ease-out", steps: "monthly" });
+  assert.deepEqual(W.createMessage(ME, out.value).value.args, [ME, "ease-out", "0", "2592000", "2592000", "2592000"]);
+});
+
+test("linear stays on the original call, with or without the shape field", () => {
+  for (const shape of [undefined, "", "linear"]) {
+    const r = W.validateCreate({ ...base, shape });
+    assert.equal(W.createMessage(ME, r.value).value.func, "CreateCoinStreamFor");
+  }
+});
+
+test("an unknown curve is refused", () => {
+  const r = W.validateCreate({ ...base, shape: "zigzag" });
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /curve/);
+});
+
+test("parseTranches reads day and percent per line", () => {
+  const t = W.parseTranches("30, 25\n60 25\n# note\n90; 50%");
+  assert.deepEqual(t.errors, []);
+  assert.deepEqual(t.offsets, [2592000, 5184000, 7776000]);
+  assert.deepEqual(t.shares, [2500, 2500, 5000]);
+  assert.deepEqual(W.parseTranches("10, 33.33\n20, 66.67").shares, [3333, 6667]);
+});
+
+test("parseTranches names what is wrong", () => {
+  assert.match(W.parseTranches("30").errors[0], /line 1/);
+  assert.match(W.parseTranches("30, 25\n20, 75").errors.join(" "), /rise/);
+  assert.match(W.parseTranches("30, 25\n60, 25").errors.join(" "), /add up to 50/);
+  assert.match(W.parseTranches("30, 0").errors[0], /above 0/);
+  assert.match(W.parseTranches("").errors[0], /at least one/);
+  const many = Array.from({ length: 25 }, (_, i) => `${i + 1}, 4`).join("\n");
+  assert.match(W.parseTranches(many).errors.join(" "), /At most 24/);
+});
+
+test("tranches become CreateCoinStreamTranches; the last day is the duration", () => {
+  const r = W.validateCreate({ ...base, shape: "tranches", tranches: "30, 25\n60, 25\n90, 50", durationDays: "999", steps: "monthly", cliffDays: "30", cancelDays: "30" });
+  assert.ok(r.ok, r.errors.join("; "));
+  assert.equal(r.value.duration, 7776000);
+  assert.equal(r.value.period, 0);
+  const msg = W.createMessage(ME, r.value);
+  assert.equal(msg.value.func, "CreateCoinStreamTranches");
+  assert.deepEqual(msg.value.args, [ME, "2592000,5184000,7776000", "2500,2500,5000", "2592000", "2592000"]);
+  const bad = W.validateCreate({ ...base, shape: "tranches", tranches: "30, 25\n60, 25", cliffDays: "0" });
+  assert.equal(bad.ok, false);
+});
+
+test("a tranche cliff cannot pass the last tranche", () => {
+  const r = W.validateCreate({ ...base, shape: "tranches", tranches: "30, 100", cliffDays: "31" });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /cliff/);
+});
+
+test("a DRIP stream with a curve or tranches uses the matching GRC20 call", () => {
+  const realm = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
+  const a = W.createGrc20Messages(ME, W.validateCreate({ ...base, shape: "ease-out", unit: "DRIP" }).value, realm);
+  assert.equal(a[0].value.func, "Approve");
+  assert.equal(a[1].value.func, "CreateGRC20StreamShaped");
+  assert.deepEqual(a[1].value.args, [ME, W.CONFIG.drip.key, "2000000", "ease-out", "0", "2592000", "0", "2592000"]);
+  const b = W.createGrc20Messages(ME, W.validateCreate({ ...base, shape: "tranches", tranches: "10, 40\n20, 60", cancelDays: "0" }).value, realm);
+  assert.equal(b[1].value.func, "CreateGRC20StreamTranches");
+  assert.deepEqual(b[1].value.args, [ME, W.CONFIG.drip.key, "2000000", "864000,1728000", "4000,6000", "0", "0"]);
+});
+
+test("a team payment ignores the curve fields and stays linear", () => {
+  const b = W.validateBatch({ list: `${ME}, 1\n${OTHER}, 2`, cliffDays: "0", durationDays: "30", steps: "monthly", cancelDays: "0", shape: "ease-in" });
+  assert.ok(b.ok, b.errors.join("; "));
+  assert.equal(W.batchMessage(ME, b.value).value.func, "CreateCoinStreamBatch");
 });

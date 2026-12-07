@@ -99,6 +99,6 @@ test("the landing page stays short and links to every feature page", () => {
   }
 });
 
-test("the site points at the v3 realm, not v2", () => {
+test("the site points at the v4 realm, not v2", () => {
   for (const p of PAGES) assert.ok(!/driplock\/v2/.test(html[p]) || /about|docs/.test(p), p + " mentions v2");
 });

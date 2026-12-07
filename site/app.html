@@ -98,6 +98,21 @@
               </select>
             </label>
           </div>
+          <div class="lf-row">
+            <label>Curve
+              <select id="c-shape">
+                <option value="linear">linear, the same amount every second</option>
+                <option value="ease-in">ease-in, slow start and fast finish</option>
+                <option value="ease-out">ease-out, fast start and slow finish</option>
+                <option value="tranches">tranches, a few set payouts</option>
+              </select>
+            </label>
+          </div>
+          <label class="lf-full" id="c-tranches-box" hidden>Tranches <span class="lf-hint">one per line: day, percent. The days rise, the last day is the duration, the percents add up to 100.</span>
+            <textarea id="c-tranches" rows="4" spellcheck="false" autocomplete="off">30, 25
+60, 25
+90, 50</textarea>
+          </label>
           <div class="lf-row three">
             <label>Cliff, in days<input id="c-cliff" inputmode="decimal" autocomplete="off" value="0"></label>
             <label>Duration, in days<input id="c-duration" inputmode="decimal" autocomplete="off" value="30"></label>
