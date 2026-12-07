@@ -216,3 +216,92 @@ test("readRealmAddress reads the realm's address once", async () => {
   assert.equal(await W.readRealmAddress(fakeFetch), REALM_ADDR);
   assert.equal(hits, 1);
 });
+
+// ---- dashboard reads ----
+
+const goQuote = (json) => "(" + JSON.stringify(json).replace(/^"|"$/g, '"') + " string)";
+
+test("goUnquote reads a Go-quoted string", () => {
+  assert.equal(W.goUnquote('"a\\"b\\\\c\\n"'), 'a"b\\c\n');
+  assert.equal(W.goUnquote('"\\u00e9\\x41\\U0001F600"'), "éA😀");
+});
+
+test("formatUnits shows base units with string math", () => {
+  assert.equal(W.formatUnits("12500000", 6), "12.5");
+  assert.equal(W.formatUnits(1, 6), "0.000001");
+  assert.equal(W.formatUnits(0, 6), "0");
+  assert.equal(W.formatUnits(1000000, 6), "1");
+  assert.equal(W.formatUnits("9223372036854775807", 6), "9223372036854.775807");
+  assert.equal(W.formatUnits(7, 0), "7");
+  assert.equal(W.formatUnits("x", 6), "0");
+});
+
+test("percent rounds down to one decimal", () => {
+  assert.equal(W.percent(147916, 200000), "73.9");
+  assert.equal(W.percent(0, 100), "0");
+  assert.equal(W.percent(100, 100), "100");
+  assert.equal(W.percent(1, 0), "0");
+});
+
+const stream = (over) => ({ id: 1, sender: OTHER, recipient: ME, kind: "coin", asset: "ugnot", assetKey: "coin:ugnot", symbol: "GNOT", decimals: 6,
+  total: 1000, vested: 400, withdrawn: 100, withdrawable: 300, refunded: 0, start: 1, cliff: 1, end: 9, period: 0, cancelUntil: 0, canceledAt: 0,
+  canceled: false, cancelOpen: false, status: "streaming", ...over });
+
+test("readDashboard parses the realm's JSON through the Go-quoted answer", async () => {
+  const doc = { now: 5, count: 2, address: ME, receiving: [stream({})], sending: [], moreReceiving: false, moreSending: false };
+  let seen = "";
+  const fakeFetch = async (url) => {
+    seen = decodeURIComponent(url);
+    const data = Buffer.from(goQuote(JSON.stringify(doc))).toString("base64");
+    return { json: async () => ({ result: { response: { ResponseBase: { Data: data } } } }) };
+  };
+  const got = await W.readDashboard(ME, fakeFetch);
+  assert.equal(got.receiving[0].withdrawable, 300);
+  assert.match(seen, /vm\/qeval/);
+  await assert.rejects(() => W.readDashboard("nope", fakeFetch), /valid address/);
+});
+
+test("readDashboard reports the realm's error and a missing realm", async () => {
+  const err = async () => ({ json: async () => ({ result: { response: { ResponseBase: { Data: Buffer.from(goQuote('{"error":"not a valid address"}')).toString("base64") } } } }) });
+  await assert.rejects(() => W.readDashboard(ME, err), /not a valid address/);
+  const none = async () => ({ json: async () => ({ result: { response: { ResponseBase: { Log: "package not found" } } } }) });
+  await assert.rejects(() => W.readDashboard(ME, none), /package not found/);
+});
+
+test("readBalances reads GNOT from the bank and DRIP from the token", async () => {
+  const fakeFetch = async (url) => {
+    const u = decodeURIComponent(url);
+    const data = /bank\/balances/.test(u) ? '"201459369ugnot"' : "(1200000000 int64)";
+    return { json: async () => ({ result: { response: { ResponseBase: { Data: Buffer.from(data).toString("base64") } } } }) };
+  };
+  assert.deepEqual(await W.readBalances(ME, fakeFetch), { gnot: "201459369", drip: "1200000000" });
+  const empty = async () => ({ json: async () => ({ result: { response: { ResponseBase: {} } } }) });
+  assert.deepEqual(await W.readBalances(ME, empty), { gnot: "0", drip: "0" });
+});
+
+test("summarize totals each asset and ignores canceled streams for 'locked'", () => {
+  const doc = {
+    receiving: [stream({}), stream({ id: 2, total: 500, vested: 100, withdrawn: 0, withdrawable: 100, canceled: true, status: "canceled" })],
+    sending: [stream({ id: 3, recipient: OTHER, sender: ME, cancelOpen: true, cancelUntil: 9 }),
+      stream({ id: 4, assetKey: "grc20:x", symbol: "DRIP", kind: "grc20", total: 50, vested: 10, withdrawn: 0 })],
+  };
+  const t = W.summarize(doc);
+  assert.deepEqual(t.map((x) => x.symbol), ["GNOT", "DRIP"]); // coins first, then tokens
+  const gnot = t.find((x) => x.symbol === "GNOT");
+  assert.equal(gnot.incomingWithdrawable, 400);
+  assert.equal(gnot.incomingLocked, 600); // the canceled stream holds nothing locked
+  assert.equal(gnot.incomingWithdrawn, 100);
+  assert.equal(gnot.outgoingLocked, 600);
+  assert.equal(gnot.outgoingRefundable, 600);
+  assert.equal(t.find((x) => x.symbol === "DRIP").outgoingLocked, 40);
+});
+
+test("reconnect only reads the shared account and never prompts", async () => {
+  const a = fakeAdena();
+  assert.deepEqual(await W.reconnect(a), { address: ME });
+  assert.deepEqual(a.calls.map((c) => c[0]), ["GetAccount"]);
+  assert.equal(await W.reconnect(fakeAdena({ state: { chainId: "test12" } })), null);
+  assert.equal(await W.reconnect(undefined), null);
+  const broken = { GetAccount: async () => { throw new Error("locked"); } };
+  assert.equal(await W.reconnect(broken), null);
+});

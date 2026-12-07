@@ -18,6 +18,7 @@
   var realmAddr = "";
   var lastForm = "create";
   var HINT_MS = 20000;
+  var STORE_KEY = "driplock.wallet";
   var unit = function () { return el.asset.value === "drip" ? "DRIP" : "GNOT"; };
 
   function provider() { return window.adena; }
@@ -69,7 +70,23 @@
     var recipient = $("c-recipient");
     if (!recipient.value) recipient.placeholder = addr;
     Array.prototype.forEach.call(document.querySelectorAll("[data-needs-wallet]"), function (b) { b.disabled = false; });
+    try { localStorage.setItem(STORE_KEY, addr); } catch (e) { /* private mode: no memory, still works */ }
     refreshCommand();
+    document.dispatchEvent(new CustomEvent("driplock:connected", { detail: { address: addr } }));
+  }
+
+  function setDisconnected() {
+    account = "";
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    el.state.textContent = "Wallet not connected. Use Connect wallet at the top of the page.";
+    el.state.className = "wallet-state";
+    el.connect.textContent = "Connect wallet";
+    el.connect.className = "wallet-btn";
+    el.connect.title = "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-needs-wallet]"), function (b) { b.disabled = true; });
+    $("c-recipient").placeholder = "g1...";
+    refreshCommand();
+    document.dispatchEvent(new CustomEvent("driplock:disconnected"));
   }
 
   function setBusy(on) {
@@ -143,6 +160,7 @@
       if (res.hash) links.push({ href: W.txUrl(res.hash), label: "The transaction, read from the chain" });
       after(links, built);
       say("ok", kind, links);
+      document.dispatchEvent(new CustomEvent("driplock:tx", { detail: { address: account } }));
     } catch (e) {
       settled = true;
       say("bad", e && e.message ? e.message : "The wallet request failed.");
@@ -162,6 +180,7 @@
   // ---- events ----
 
   el.connect.addEventListener("click", async function () {
+    if (account) { location.hash = "#wallet"; return; }
     if (!provider()) {
       el.state.textContent = "Adena was not found in this browser.";
       el.state.className = "wallet-state";
@@ -225,6 +244,13 @@
   }
   el.asset.addEventListener("change", syncAsset);
 
+  document.addEventListener("driplock:disconnect", setDisconnected);
+  document.addEventListener("driplock:action", function (ev) {
+    var d = ev.detail || {};
+    if (d.kind === "withdraw") { $("w-id").value = d.id; el.withdraw.requestSubmit(); }
+    if (d.kind === "cancel") { $("x-id").value = d.id; el.cancel.requestSubmit(); }
+  });
+
   el.withdraw.addEventListener("submit", function (ev) {
     ev.preventDefault();
     run("Withdrawal sent. Only the recipient can do this, and the payout is exactly what has vested.", function () {
@@ -252,4 +278,15 @@
   }).catch(function () { el.count.textContent = ""; });
 
   syncAsset();
+
+  // Stay connected between visits: if this site is already allowed in Adena
+  // and the user did not disconnect, pick the account up without a popup.
+  (async function resume() {
+    var saved = "";
+    try { saved = localStorage.getItem(STORE_KEY) || ""; } catch (e) { /* ignore */ }
+    if (!saved) return;
+    for (var i = 0; i < 8 && !provider(); i++) await new Promise(function (r) { setTimeout(r, 250); });
+    var acc = await W.reconnect(provider());
+    if (acc) setConnected(acc.address);
+  })();
 })();

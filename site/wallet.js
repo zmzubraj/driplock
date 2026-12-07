@@ -154,6 +154,18 @@
     return { address: acc.address };
   }
 
+  // Quiet reconnect on page load: only reads the account Adena already shares
+  // with this site. It never opens a popup, and gives null when there is
+  // nothing to reuse (not connected, locked, or on another network).
+  async function reconnect(provider) {
+    if (!provider) return null;
+    try {
+      var acc = unwrap(await provider.GetAccount());
+      if (acc.chainId !== CONFIG.chainId || !ADDRESS_RE.test(acc.address || "")) return null;
+      return { address: acc.address };
+    } catch (e) { return null; }
+  }
+
   async function sendTx(provider, msg) {
     if (!provider) throw WalletError("not-installed", "Adena was not found in this browser.");
     var messages = Array.isArray(msg) ? msg : [msg];
@@ -216,8 +228,104 @@
     return realmAddress;
   }
 
+  // ---- dashboard: reads that need no wallet signature ----
+
+  // A qeval answer such as ("text" string) carries a Go-quoted string.
+  function goUnquote(quoted) {
+    var body = quoted.slice(1, -1);
+    var simple = { a: "\u0007", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", "\\": "\\", '"': '"', "'": "'" };
+    return body.replace(/\\(U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[abfnrtv\\"'])/g, function (_, e) {
+      if (simple.hasOwnProperty(e)) return simple[e];
+      return String.fromCodePoint(parseInt(e.slice(1), 16));
+    });
+  }
+
+  async function qeval(expr, fetchImpl) {
+    var hex = Array.from(new TextEncoder().encode(expr)).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    var res = await (fetchImpl || fetch)(CONFIG.rpc + '/abci_query?path="vm/qeval"&data=0x' + hex);
+    var body = await res.json();
+    var base = body && body.result && body.result.response && body.result.response.ResponseBase;
+    if (!base || !base.Data) throw new Error((base && base.Log) || "The chain returned no data.");
+    return typeof atob === "function" ? new TextDecoder().decode(Uint8Array.from(atob(base.Data), function (c) { return c.charCodeAt(0); }))
+      : Buffer.from(base.Data, "base64").toString("utf8");
+  }
+
+  // Everything an address sends and receives, from the realm's DashboardJSON.
+  async function readDashboard(addr, fetchImpl) {
+    if (!ADDRESS_RE.test(addr)) throw new Error("That is not a valid address.");
+    var out = await qeval(CONFIG.realm + '.DashboardJSON("' + addr + '")', fetchImpl);
+    var m = /^\(("[\s\S]*")\s+string\)$/.exec(out);
+    if (!m) throw new Error("Unexpected answer from the chain.");
+    var doc = JSON.parse(goUnquote(m[1]));
+    if (doc.error) throw new Error(doc.error);
+    return doc;
+  }
+
+  // GNOT and DRIP balances in base units (strings of digits, "0" if none).
+  async function readBalances(addr, fetchImpl) {
+    var f = fetchImpl || fetch;
+    var bank = await (await f(CONFIG.rpc + '/abci_query?path="bank/balances/' + addr + '"')).json();
+    var data = bank && bank.result && bank.result.response && bank.result.response.ResponseBase && bank.result.response.ResponseBase.Data;
+    var text = data ? (typeof atob === "function" ? atob(data) : Buffer.from(data, "base64").toString("utf8")) : '""';
+    var gnot = /(\d+)ugnot/.exec(text);
+    var drip = "0";
+    try {
+      var d = /^\((\d+) int64\)/.exec(await qeval(CONFIG.drip.realm + '.BalanceOf("' + addr + '")', f));
+      if (d) drip = d[1];
+    } catch (e) { /* the demo token may be unreachable; show 0 */ }
+    return { gnot: gnot ? gnot[1] : "0", drip: drip };
+  }
+
+  // 12500000, 6 -> "12.5". String math, so no float surprises.
+  function formatUnits(amount, decimals) {
+    var raw = String(amount).replace(/^-/, "");
+    if (!/^\d+$/.test(raw)) return "0";
+    if (decimals > 0) {
+      while (raw.length <= decimals) raw = "0" + raw;
+      var whole = raw.slice(0, raw.length - decimals);
+      var frac = raw.slice(raw.length - decimals).replace(/0+$/, "");
+      raw = frac ? whole + "." + frac : whole;
+    }
+    return (String(amount).charAt(0) === "-" ? "-" : "") + raw.replace(/^0+(?=\d)/, "");
+  }
+
+  // Totals per asset across the streams a dashboard lists.
+  function summarize(doc) {
+    var by = {};
+    function row(s) {
+      if (!by[s.assetKey]) by[s.assetKey] = { symbol: s.symbol, decimals: s.decimals, kind: s.kind, assetKey: s.assetKey,
+        incomingLocked: 0, incomingWithdrawable: 0, incomingWithdrawn: 0, outgoingLocked: 0, outgoingRefundable: 0 };
+      return by[s.assetKey];
+    }
+    (doc.receiving || []).forEach(function (s) {
+      var r = row(s);
+      r.incomingWithdrawable += s.withdrawable;
+      r.incomingWithdrawn += s.withdrawn;
+      if (!s.canceled) r.incomingLocked += s.total - s.vested;
+    });
+    (doc.sending || []).forEach(function (s) {
+      var r = row(s);
+      if (!s.canceled) r.outgoingLocked += s.total - s.vested;
+      if (s.cancelOpen) r.outgoingRefundable += s.total - s.vested;
+    });
+    return Object.keys(by).sort().map(function (k) { return by[k]; });
+  }
+
+  // How far a stream has vested, 0 to 100 with one decimal, integer math.
+  function percent(part, total) {
+    if (!(total > 0)) return "0";
+    var tenths = Math.floor((part * 1000) / total);
+    return (tenths / 10).toFixed(1).replace(/\.0$/, "");
+  }
+
   return {
     CONFIG: CONFIG,
+    goUnquote: goUnquote,
+    readDashboard: readDashboard,
+    readBalances: readBalances,
+    formatUnits: formatUnits,
+    summarize: summarize,
+    percent: percent,
     createGrc20Messages: createGrc20Messages,
     faucetMessage: faucetMessage,
     readRealmAddress: readRealmAddress,
@@ -230,6 +338,7 @@
     cancelMessage: cancelMessage,
     gnokeyCommand: gnokeyCommand,
     connect: connect,
+    reconnect: reconnect,
     sendTx: sendTx,
     txUrl: txUrl,
     streamUrl: streamUrl,

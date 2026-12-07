@@ -242,6 +242,33 @@
     </div>
   </section>
 
+  <section class="dash" id="wallet" aria-labelledby="dash-title" hidden>
+    <div class="dash-inner">
+      <div class="dash-head">
+        <div>
+          <h2 id="dash-title">My wallet</h2>
+          <p class="dash-addr"><code id="dash-addr"></code> <span id="dash-age" class="fine"></span></p>
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="btn" id="dash-refresh">Refresh</button>
+          <button type="button" class="btn" id="dash-disconnect">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="dash-cards" id="dash-balances" aria-label="Balances"></div>
+      <div class="dash-cards" id="dash-summary" aria-label="Totals by asset"></div>
+
+      <h3>Receiving</h3>
+      <div class="tbl-wrap"><table class="dash-table" id="dash-rec"></table></div>
+      <h3>Sending</h3>
+      <div class="tbl-wrap"><table class="dash-table" id="dash-send"></table></div>
+
+      <p class="fine" id="dash-note" aria-live="polite"></p>
+      <p class="fine">Every number here is read from the chain just now, not stored by this page. Open any stream for the full page the chain renders, with its own chart.</p>
+    </div>
+  </section>
+
+
   <article class="essay" id="why" aria-labelledby="why-title">
     <h2 id="why-title">Why I built it</h2>
     <p>Most vesting contracts do their job. What they don't do is let an outsider check them. When a project says its team tokens are locked, holders usually learn the unlock dates from a tracker website, and those sites themselves tell you to verify big unlocks against the original documents.</p>
@@ -297,6 +324,7 @@ gnodev local \
 
 <script src="wallet.js" defer></script>
 <script src="live.js" defer></script>
+<script src="dashboard.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
