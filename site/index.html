@@ -6,7 +6,7 @@
 <title>Driplock: vesting on gno.land with the proof on chain</title>
 <meta name="description" content="A gno.land contract for token vesting. Tokens unlock month by month, and a page served by the chain shows what is still locked and who could still cancel it.">
 <meta property="og:title" content="Driplock: vesting on gno.land with the proof on chain">
-<meta property="og:description" content="Token vesting where the chain itself publishes what is locked, when it unlocks and who could still cancel it.">
+<meta property="og:description" content="A gno.land contract for token vesting. Tokens unlock month by month, and a page served by the chain shows what is still locked and who could still cancel it.">
 <meta name="theme-color" content="#0c4a55">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='6' fill='%230c4a55'/%3E%3Crect x='9' y='15' width='14' height='11' rx='3' fill='%2338c2d6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,19 +24,45 @@
 
   <header class="top">
     <div class="top-row">
-      <a class="logo" href="#main" aria-label="Driplock, top of page">
+      <a class="logo" href="index.html" aria-label="Driplock, home">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="6"/><rect class="lv" x="9" y="15" width="14" height="11" rx="3"/></svg>
         Driplock
       </a>
-      <nav aria-label="Page">
-        <a href="#usps">What's different</a>
-        <a href="#demo">Demo</a>
-        <a href="#live">Use it</a>
-        <a href="#compare">Compare</a>
-        <a href="#run">Run it</a>
-        <a href="https://github.com/zmzubraj/driplock">GitHub</a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="site-nav" aria-label="Main">
+        <ul class="menus">
+          <li><details class="menu"><summary>Try it</summary><div class="menu-panel">
+            <a href="demo.html"><b>Interactive demo</b><span>Slide through a grant and watch the rules act</span></a>
+            <a href="app.html"><b>Use it on the testnet</b><span>Start, withdraw and cancel streams</span></a>
+            <a href="app.html#batch"><b>Pay a team</b><span>Up to 50 recipients in one transaction</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Learn</summary><div class="menu-panel">
+            <a href="index.html#usps"><b>What's different</b><span>The four things other vesting tools don't do</span></a>
+            <a href="about.html#compare"><b>How it compares</b><span>Driplock next to many vesting setups today</span></a>
+            <a href="about.html#why"><b>Why I built it</b><span>The question behind the design</span></a>
+            <a href="about.html#next"><b>What's next</b><span>What is not built yet</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Docs</summary><div class="menu-panel">
+            <a href="docs.html#run"><b>Run it yourself</b><span>Testnet links, tests and a local node</span></a>
+            <a href="docs.html#security"><b>Security review</b><span>What an attacker's reading found</span></a>
+            <a href="docs.html#evidence"><b>On-chain evidence</b><span>Real transactions you can look up</span></a>
+            <a href="https://github.com/zmzubraj/driplock" target="_blank" rel="noopener"><b>Source on GitHub</b><span>MIT licensed</span></a>
+          </div></details></li>
+        </ul>
       </nav>
-      <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+      <div class="wallet-slot">
+        <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+        <details class="menu wallet-menu" id="wallet-menu" hidden>
+          <summary class="wallet-btn on" id="wallet-summary">Wallet</summary>
+          <div class="menu-panel menu-right">
+            <p class="menu-meta" id="wallet-meta"></p>
+            <a href="wallet.html"><b>My wallet</b><span>Balances, incoming and outgoing streams</span></a>
+            <a id="wallet-streams" href="#" target="_blank" rel="noopener"><b>My streams on chain</b><span>The page the chain renders for you</span></a>
+            <button type="button" id="wallet-copy">Copy address</button>
+            <button type="button" id="wallet-disconnect">Disconnect</button>
+          </div>
+        </details>
+      </div>
     </div>
   </header>
 
@@ -45,8 +71,8 @@
     <h1 class="reveal">Vesting that pays out on schedule, with the proof on chain</h1>
     <p class="hero-sub reveal">Lock GNOT or a GRC20 token for someone. It unlocks month by month, and the chain itself shows what is still locked and who could still cancel it.</p>
     <div class="hero-actions reveal">
-      <a class="btn solid" href="#demo">Try the demo</a>
-      <a class="btn ghost" href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2">Open it on the testnet</a>
+      <a class="btn solid" href="demo.html">Try the demo</a>
+      <a class="btn ghost" href="app.html">Use it on the testnet</a>
     </div>
 
     <a class="scroll-cue reveal" href="#usps">See what's different</a>
@@ -56,7 +82,7 @@
 
 <main>
 
-  <section class="usps" id="usps" aria-labelledby="usp-title">
+<section class="usps" id="usps" aria-labelledby="usp-title">
     <h2 id="usp-title" class="sr">What Driplock does that other vesting tools don't</h2>
     <div class="usp-grid">
       <article class="usp usp-proof">
@@ -132,225 +158,49 @@
     </div>
   </section>
 
-  <section class="demo" id="demo" aria-labelledby="demo-title">
-    <div class="demo-inner">
-      <div class="demo-vessel">
-        <svg class="vessel" viewBox="0 0 140 220" aria-hidden="true">
-          <defs><clipPath id="vclip"><rect x="10" y="10" width="120" height="200" rx="22"/></clipPath></defs>
-          <rect class="v-shell" x="10" y="10" width="120" height="200" rx="22"/>
-          <g clip-path="url(#vclip)"><path id="liquid" class="v-liquid" d="M0 210 H140 V220 H0Z"/></g>
-          <g id="v-ticks"></g>
-          <circle id="drop" class="v-drop" cx="70" cy="-10" r="5"/>
-        </svg>
-        <p class="vessel-cap"><span id="v-pct">0%</span> unlocked</p>
-      </div>
-
-      <div class="demo-body">
-        <h2 id="demo-title">Try a grant</h2>
-        <p>Say a project gives one person <b>12,000 DRIP</b>. A twelfth unlocks every month, but only after a three-month cliff. The sender can cancel until the cliff and not after. The recipient has named a backup, in case they lose their key. Drag the slider to move time.</p>
-
-        <div class="track" aria-hidden="true">
-          <div class="track-cancel" style="width:calc(3 / 18 * 100%)"><span>sender can cancel</span></div>
-          <div class="track-fill" id="track-fill"></div>
-          <div class="track-marks" id="track-marks"></div>
-        </div>
-        <label class="sr" for="month">Months since the grant started</label>
-        <input id="month" type="range" min="0" max="18" step="0.25" value="0">
-        <div class="track-scale" aria-hidden="true"><span>start</span><span>cliff (month 3)</span><span>all unlocked (month 12)</span></div>
-
-        <label class="toggle"><input id="lost" type="checkbox"> The recipient loses their key after month 4</label>
-
-        <dl class="out" aria-live="polite">
-          <div><dt>Month</dt><dd id="r-month">0</dd></div>
-          <div><dt>Unlocked</dt><dd id="r-vested">0 DRIP</dd></div>
-          <div><dt>Still locked</dt><dd id="r-locked">12,000 DRIP</dd></div>
-          <div><dt>Can the sender cancel?</dt><dd id="r-cancel">Yes, until month 3</dd></div>
-          <div class="wide"><dt>Who can withdraw</dt><dd id="r-owner">The recipient</dd></div>
-        </dl>
-        <p class="fine">These are the same rules the contract enforces. In the demo the backup waits six months; on chain the recipient picks the period.</p>
+  <section class="explore" id="explore" aria-labelledby="explore-title">
+    <div class="explore-inner">
+      <h2 id="explore-title">Try it, check it, read about it</h2>
+      <p class="explore-lede">Everything else lives on its own page. The same menu is at the top of every page.</p>
+      <div class="explore-grid">
+        <a class="ex-card" href="demo.html"><span class="ex-tag">Demo</span><h3>Slide through a grant</h3><p>Twelve thousand tokens over eighteen months. See the cliff, the cancel window and the lost-key backup act.</p><span class="ex-go">Open the demo</span></a>
+        <a class="ex-card" href="app.html"><span class="ex-tag">Testnet</span><h3>Use it with a wallet</h3><p>Start streams with GNOT or the free DRIP token, withdraw and cancel. Adena shows every call first.</p><span class="ex-go">Open the app</span></a>
+        <a class="ex-card" href="app.html#batch"><span class="ex-tag">Teams</span><h3>Pay a team in one call</h3><p>Paste an address and an amount per line, or load a CSV. Up to fifty people share one schedule.</p><span class="ex-go">Pay a team</span></a>
+        <a class="ex-card" href="wallet.html"><span class="ex-tag">Profile</span><h3>My wallet</h3><p>Balances, what is ready to withdraw, what is locked, and every stream you send or receive.</p><span class="ex-go">See my wallet</span></a>
+        <a class="ex-card" href="about.html#compare"><span class="ex-tag">Compare</span><h3>How it compares</h3><p>A plain table: checking a lock, cancelling, a lost key, accounting, records.</p><span class="ex-go">Read the comparison</span></a>
+        <a class="ex-card" href="docs.html"><span class="ex-tag">Docs</span><h3>Run it, audit it</h3><p>Testnet links, a local node, the security self-review and the transactions that prove the rules.</p><span class="ex-go">Open the docs</span></a>
       </div>
     </div>
   </section>
 
-  <section class="live" id="live" aria-labelledby="live-title">
-    <div class="live-inner">
-      <div class="live-intro">
-        <h2 id="live-title">Use it on the testnet</h2>
-        <p>Connect an Adena wallet and start a real stream with testnet GNOT or the free DRIP demo token, withdraw from one, or cancel one inside its window. This page never holds a key: it builds the call, and Adena shows it to you before anything is signed.</p>
-        <p class="wallet-state" id="wallet-state" aria-live="polite">Wallet not connected. Use Connect wallet at the top of the page.</p>
-        <p class="fine" id="wallet-help" hidden>Adena was not found. Install it from <a href="https://adena.app">adena.app</a>, or run any of these calls with <code>gnokey</code> using the command at the bottom of this section. Get free testnet GNOT from the <a href="https://faucet.gno.land">faucet</a>.</p>
-        <p class="fine" id="live-count" aria-live="polite"></p>
-      </div>
-
-      <div class="live-forms">
-        <form id="f-create" class="lf" aria-labelledby="fc-title" novalidate>
-          <h3 id="fc-title">Start a stream</h3>
-          <div class="lf-row three">
-            <label>Asset
-              <select id="c-asset">
-                <option value="gnot">GNOT</option>
-                <option value="drip">DRIP, the free demo token</option>
-              </select>
-            </label>
-            <label><span id="c-amount-label">Amount, in GNOT</span><input id="c-amount" inputmode="decimal" autocomplete="off" value="1"></label>
-            <label>Unlocks
-              <select id="c-steps">
-                <option value="continuous">every second</option>
-                <option value="monthly">in monthly steps</option>
-                <option value="quarterly">in quarterly steps</option>
-              </select>
-            </label>
-          </div>
-          <div class="lf-row three">
-            <label>Cliff, in days<input id="c-cliff" inputmode="decimal" autocomplete="off" value="0"></label>
-            <label>Duration, in days<input id="c-duration" inputmode="decimal" autocomplete="off" value="30"></label>
-            <label>Cancel window, in days<input id="c-cancel" inputmode="decimal" autocomplete="off" value="30"></label>
-          </div>
-          <div class="lf-drip" id="c-drip" hidden>
-            <p class="lf-note">A DRIP stream is one transaction with two calls: let Driplock pull the tokens, then open the stream. Need tokens first? The faucet gives 1,000 DRIP once an hour.</p>
-            <button class="btn" type="button" id="f-faucet" data-needs-wallet disabled>Get 1,000 free DRIP</button>
-          </div>
-          <p class="lf-note">A cancel window of 0 means the sender can never cancel. It cannot be longer than the duration.</p>
-          <label class="lf-full">Recipient <span class="lf-hint">leave empty to pay yourself</span>
-            <input id="c-recipient" autocomplete="off" spellcheck="false" placeholder="g1...">
-          </label>
-          <button class="btn solid" type="submit" id="c-submit" data-needs-wallet disabled>Start stream</button>
-        </form>
-
-        <div class="lf-side">
-          <form id="f-withdraw" class="lf" aria-labelledby="fw-title" novalidate>
-            <h3 id="fw-title">Withdraw</h3>
-            <p class="lf-note">The recipient collects what has vested.</p>
-            <label>Stream id<input id="w-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
-            <button class="btn solid" type="submit" data-needs-wallet disabled>Withdraw</button>
-          </form>
-          <form id="f-cancel" class="lf" aria-labelledby="fx-title" novalidate>
-            <h3 id="fx-title">Cancel</h3>
-            <p class="lf-note">The sender, inside the cancel window.</p>
-            <label>Stream id<input id="x-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
-            <button class="btn solid" type="submit" data-needs-wallet disabled>Cancel stream</button>
-          </form>
-        </div>
-      </div>
-
-      <form id="f-batch" class="lf lf-batch" aria-labelledby="fb-title" novalidate>
-        <h3 id="fb-title">Pay a team</h3>
-        <p class="lf-note">One transaction opens one stream per person, all on the same schedule. GNOT only, up to 50 people. Write one line each: an address and an amount in GNOT.</p>
-        <label>Recipients <span class="lf-hint">for example g1..., 12.5</span>
-          <textarea id="b-list" rows="6" spellcheck="false" autocomplete="off" placeholder="g1..., 40&#10;g1..., 30&#10;g1..., 30"></textarea>
-        </label>
-        <div class="lf-row three">
-          <label>Cliff, in days<input id="b-cliff" inputmode="decimal" autocomplete="off" value="90"></label>
-          <label>Duration, in days<input id="b-duration" inputmode="decimal" autocomplete="off" value="360"></label>
-          <label>Cancel window, in days<input id="b-cancel" inputmode="decimal" autocomplete="off" value="90"></label>
-        </div>
-        <label>Unlocks
-          <select id="b-steps">
-            <option value="monthly" selected>in monthly steps</option>
-            <option value="quarterly">in quarterly steps</option>
-            <option value="continuous">every second</option>
-          </select>
-        </label>
-        <div class="lf-preview" id="b-preview" aria-live="polite"></div>
-        <div class="lf-actions">
-          <button class="btn solid" type="submit" id="b-submit" data-needs-wallet disabled>Start the streams</button>
-          <label class="btn lf-file">Load a CSV file<input type="file" id="b-file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
-          <button class="btn" type="button" id="b-sample" data-needs-wallet disabled>Try it with my own address</button>
-        </div>
-      </form>
-
-      <div class="live-result info" id="live-result" role="status"><p>Connect a wallet to start. You can read the call for any form below without one.</p></div>
-
-      <div class="live-cmd">
-        <p class="fine">The same call for <code>gnokey</code>, for whichever form you edited last:</p>
-        <pre class="code" id="live-cmd" tabindex="0"></pre>
-      </div>
-    </div>
-  </section>
-
-  <section class="dash" id="wallet" aria-labelledby="dash-title" hidden>
-    <div class="dash-inner">
-      <div class="dash-head">
-        <div>
-          <h2 id="dash-title">My wallet</h2>
-          <p class="dash-addr"><code id="dash-addr"></code> <span id="dash-age" class="fine"></span></p>
-        </div>
-        <div class="dash-actions">
-          <button type="button" class="btn" id="dash-refresh">Refresh</button>
-          <button type="button" class="btn" id="dash-disconnect">Disconnect</button>
-        </div>
-      </div>
-
-      <div class="dash-cards" id="dash-balances" aria-label="Balances"></div>
-      <div class="dash-cards" id="dash-summary" aria-label="Totals by asset"></div>
-
-      <h3>Receiving</h3>
-      <div class="tbl-wrap"><table class="dash-table" id="dash-rec"></table></div>
-      <h3>Sending</h3>
-      <div class="tbl-wrap"><table class="dash-table" id="dash-send"></table></div>
-
-      <p class="fine" id="dash-note" aria-live="polite"></p>
-      <p class="fine">Every number here is read from the chain just now, not stored by this page. Open any stream for the full page the chain renders, with its own chart.</p>
-    </div>
-  </section>
-
-
-  <article class="essay" id="why" aria-labelledby="why-title">
-    <h2 id="why-title">Why I built it</h2>
-    <p>Most vesting contracts do their job. What they don't do is let an outsider check them. When a project says its team tokens are locked, holders usually learn the unlock dates from a tracker website, and those sites themselves tell you to verify big unlocks against the original documents.</p>
-    <p>gno.land made a different answer possible: a contract there can render its own web pages from its own state, with no server in between. So the proof can live in the same place as the lock. The cancel window and the backup key came from the same question: what would I want to know, and be protected from, if someone promised me tokens over a year?</p>
-  </article>
-
-  <section class="compare" id="compare" aria-labelledby="cmp-title">
-    <h2 id="cmp-title">How it compares</h2>
-    <div class="table-scroll">
-      <table>
-        <thead><tr><th scope="col"></th><th scope="col">Many vesting setups today</th><th scope="col">Driplock</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Checking a lock</th><td>A third-party tracker's copy of the schedule</td><td>A page the chain serves from the contract's own state</td></tr>
-          <tr><th scope="row">Cancelling</th><td>Often an admin can revoke at any time</td><td>Only inside a window set at creation; unlocked tokens are never taken back</td></tr>
-          <tr><th scope="row">Lost key</th><td>Everything still locked is stuck</td><td>A named backup can take over after a silence period</td></tr>
-          <tr><th scope="row">Accounting</th><td>Pooled balances with share math, the kind of bookkeeping behind the UNCX losses (about $86,000, then about $1.5 million)</td><td>Each stream holds its own exact amount</td></tr>
-          <tr><th scope="row">Records</th><td>Usually you reconstruct them yourself</td><td>A statement per address, with a CSV export</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="run" id="run" aria-labelledby="run-title">
-    <div class="run-text">
-      <h2 id="run-title">Run it yourself</h2>
-      <p>It's live on the gno.land Onyx testnet: the <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2">Driplock realm</a>, the free <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo">DRIP demo token</a> and the <a href="https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule">schedule package</a>. You can call every function from those pages with an Adena wallet, or run the whole thing locally with <code>gnodev</code>.</p>
-      <p>Streams can unlock every second or in monthly or quarterly steps. One call can set up a whole team (up to fifty people from a single payment). The schedule math is a separate package, so other contracts can import it.</p>
-      <p>There are 64 tests: 11 for the schedule math and 53 for the contract. To check that they actually catch mistakes, I broke the code on purpose nine times, one bug at a time. Every time, at least one test failed.</p>
-      <p>Before submitting, I reviewed the contract the way an attacker would and wrote down what I found in <a href="https://github.com/zmzubraj/driplock/blob/main/AUDIT.md">AUDIT.md</a>. Nothing let anyone take money they weren't owed, but the proof page trusted its own ledger instead of the real balance, and a stranger could crowd out someone's statement. Those are fixed in the version now on the testnet. It's a self-review, not an independent audit.</p>
-      <p>The rules are also visible on chain. <a href="https://github.com/zmzubraj/driplock/blob/main/docs/ONYX-EVIDENCE.md">ONYX-EVIDENCE.md</a> lists real transactions on the testnet: a cancel that refunds exactly the unvested part, a withdrawal, a backup being set, and a mistaken <code>-send</code> that the realm refuses. Each hash was checked against the chain.</p>
-    </div>
-    <pre class="code"><code>git clone https://github.com/zmzubraj/driplock
-cd driplock
-gnodev local \
-  -paths gno.land/r/zdev/driplock,gno.land/r/zdev/dripdemo
-
-<span class="c"># then open</span>
-<span class="c"># localhost:8888/r/zdev/driplock</span></code></pre>
-  </section>
-
-  <section class="todo" aria-labelledby="todo-title">
-    <h2 id="todo-title">What's next</h2>
-    <ul>
-      <li>GRC20 streams and batch creation in the wallet panel. Today it covers GNOT streams, withdrawals and cancels.</li>
-      <li>Releases tied to milestones, not only to dates.</li>
+  <section class="facts" aria-label="At a glance">
+    <ul class="facts-row">
+      <li><a href="app.html"><b>Live</b><span>on the gno.land Onyx testnet</span></a></li>
+      <li><a href="docs.html#run"><b>76 + 36</b><span>contract tests and wallet-code tests</span></a></li>
+      <li><a href="docs.html#security"><b>Reviewed</b><span>8 findings fixed from a self-audit</span></a></li>
+      <li><a href="docs.html#evidence"><b>14</b><span>real transactions you can look up</span></a></li>
     </ul>
   </section>
 </main>
 
 <footer class="foot">
-  <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+  <div class="foot-grid">
+    <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">Demo</a></li>
+        <li><a href="app.html">Use it</a></li>
+        <li><a href="wallet.html">My wallet</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
 </footer>
 
 <script src="wallet.js" defer></script>
-<script src="live.js" defer></script>
-<script src="dashboard.js" defer></script>
+<script src="session.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

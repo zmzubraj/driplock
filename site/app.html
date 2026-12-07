@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use it on the testnet | Driplock</title>
+<meta name="description" content="Start a vesting stream with testnet GNOT or the free DRIP token, pay a whole team in one call, withdraw and cancel, from an Adena wallet.">
+<meta property="og:title" content="Use it on the testnet | Driplock">
+<meta property="og:description" content="Start a vesting stream with testnet GNOT or the free DRIP token, pay a whole team in one call, withdraw and cancel, from an Adena wallet.">
+<meta name="theme-color" content="#0c4a55">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='6' fill='%230c4a55'/%3E%3Crect x='9' y='15' width='14' height='11' rx='3' fill='%2338c2d6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("anim");</script>
+</head>
+<body class="inner">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="page-top">
+  <header class="top">
+    <div class="top-row">
+      <a class="logo" href="index.html" aria-label="Driplock, home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="6"/><rect class="lv" x="9" y="15" width="14" height="11" rx="3"/></svg>
+        Driplock
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="site-nav" aria-label="Main">
+        <ul class="menus">
+          <li><details class="menu"><summary>Try it</summary><div class="menu-panel">
+            <a href="demo.html"><b>Interactive demo</b><span>Slide through a grant and watch the rules act</span></a>
+            <a href="app.html" aria-current="page"><b>Use it on the testnet</b><span>Start, withdraw and cancel streams</span></a>
+            <a href="app.html#batch"><b>Pay a team</b><span>Up to 50 recipients in one transaction</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Learn</summary><div class="menu-panel">
+            <a href="index.html#usps"><b>What's different</b><span>The four things other vesting tools don't do</span></a>
+            <a href="about.html#compare"><b>How it compares</b><span>Driplock next to many vesting setups today</span></a>
+            <a href="about.html#why"><b>Why I built it</b><span>The question behind the design</span></a>
+            <a href="about.html#next"><b>What's next</b><span>What is not built yet</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Docs</summary><div class="menu-panel">
+            <a href="docs.html#run"><b>Run it yourself</b><span>Testnet links, tests and a local node</span></a>
+            <a href="docs.html#security"><b>Security review</b><span>What an attacker's reading found</span></a>
+            <a href="docs.html#evidence"><b>On-chain evidence</b><span>Real transactions you can look up</span></a>
+            <a href="https://github.com/zmzubraj/driplock" target="_blank" rel="noopener"><b>Source on GitHub</b><span>MIT licensed</span></a>
+          </div></details></li>
+        </ul>
+      </nav>
+      <div class="wallet-slot">
+        <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+        <details class="menu wallet-menu" id="wallet-menu" hidden>
+          <summary class="wallet-btn on" id="wallet-summary">Wallet</summary>
+          <div class="menu-panel menu-right">
+            <p class="menu-meta" id="wallet-meta"></p>
+            <a href="wallet.html"><b>My wallet</b><span>Balances, incoming and outgoing streams</span></a>
+            <a id="wallet-streams" href="#" target="_blank" rel="noopener"><b>My streams on chain</b><span>The page the chain renders for you</span></a>
+            <button type="button" id="wallet-copy">Copy address</button>
+            <button type="button" id="wallet-disconnect">Disconnect</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="page-head">
+    <h1>Use it on the testnet</h1>
+    <p>Streams here are real on the Onyx testnet and cost nothing. Adena shows every call before it is signed.</p>
+  </div>
+</div>
+
+<main id="main">
+<section class="live" id="live" aria-labelledby="live-title">
+    <div class="live-inner">
+      <div class="live-intro">
+        <h2 id="live-title">Connect, then send real calls</h2>
+        <p>Connect an Adena wallet and start a real stream with testnet GNOT or the free DRIP demo token, withdraw from one, or cancel one inside its window. This page never holds a key: it builds the call, and Adena shows it to you before anything is signed.</p>
+        <p class="wallet-state" id="wallet-state" aria-live="polite">Wallet not connected. Use Connect wallet at the top of the page.</p>
+        <p class="fine" id="wallet-help" hidden>Adena was not found. Install it from <a href="https://adena.app">adena.app</a>, or run any of these calls with <code>gnokey</code> using the command at the bottom of this section. Get free testnet GNOT from the <a href="https://faucet.gno.land">faucet</a>.</p>
+        <p class="fine" id="live-count" aria-live="polite"></p>
+      </div>
+
+      <div class="live-forms">
+        <form id="f-create" class="lf" aria-labelledby="fc-title" novalidate>
+          <h3 id="fc-title">Start a stream</h3>
+          <div class="lf-row three">
+            <label>Asset
+              <select id="c-asset">
+                <option value="gnot">GNOT</option>
+                <option value="drip">DRIP, the free demo token</option>
+              </select>
+            </label>
+            <label><span id="c-amount-label">Amount, in GNOT</span><input id="c-amount" inputmode="decimal" autocomplete="off" value="1"></label>
+            <label>Unlocks
+              <select id="c-steps">
+                <option value="continuous">every second</option>
+                <option value="monthly">in monthly steps</option>
+                <option value="quarterly">in quarterly steps</option>
+              </select>
+            </label>
+          </div>
+          <div class="lf-row three">
+            <label>Cliff, in days<input id="c-cliff" inputmode="decimal" autocomplete="off" value="0"></label>
+            <label>Duration, in days<input id="c-duration" inputmode="decimal" autocomplete="off" value="30"></label>
+            <label>Cancel window, in days<input id="c-cancel" inputmode="decimal" autocomplete="off" value="30"></label>
+          </div>
+          <div class="lf-drip" id="c-drip" hidden>
+            <p class="lf-note">A DRIP stream is one transaction with two calls: let Driplock pull the tokens, then open the stream. Need tokens first? The faucet gives 1,000 DRIP once an hour.</p>
+            <button class="btn" type="button" id="f-faucet" data-needs-wallet disabled>Get 1,000 free DRIP</button>
+          </div>
+          <p class="lf-note">A cancel window of 0 means the sender can never cancel. It cannot be longer than the duration.</p>
+          <label class="lf-full">Recipient <span class="lf-hint">leave empty to pay yourself</span>
+            <input id="c-recipient" autocomplete="off" spellcheck="false" placeholder="g1...">
+          </label>
+          <button class="btn solid" type="submit" id="c-submit" data-needs-wallet disabled>Start stream</button>
+        </form>
+
+        <div class="lf-side">
+          <form id="f-withdraw" class="lf" aria-labelledby="fw-title" novalidate>
+            <h3 id="fw-title">Withdraw</h3>
+            <p class="lf-note">The recipient collects what has vested.</p>
+            <label>Stream id<input id="w-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
+            <button class="btn solid" type="submit" data-needs-wallet disabled>Withdraw</button>
+          </form>
+          <form id="f-cancel" class="lf" aria-labelledby="fx-title" novalidate>
+            <h3 id="fx-title">Cancel</h3>
+            <p class="lf-note">The sender, inside the cancel window.</p>
+            <label>Stream id<input id="x-id" inputmode="numeric" autocomplete="off" placeholder="1"></label>
+            <button class="btn solid" type="submit" data-needs-wallet disabled>Cancel stream</button>
+          </form>
+        </div>
+      </div>
+
+      <form id="batch" class="lf lf-batch" aria-labelledby="fb-title" novalidate>
+        <h3 id="fb-title">Pay a team</h3>
+        <p class="lf-note">One transaction opens one stream per person, all on the same schedule. GNOT only, up to 50 people. Write one line each: an address and an amount in GNOT.</p>
+        <label>Recipients <span class="lf-hint">for example g1..., 12.5</span>
+          <textarea id="b-list" rows="6" spellcheck="false" autocomplete="off" placeholder="g1..., 40&#10;g1..., 30&#10;g1..., 30"></textarea>
+        </label>
+        <div class="lf-row three">
+          <label>Cliff, in days<input id="b-cliff" inputmode="decimal" autocomplete="off" value="90"></label>
+          <label>Duration, in days<input id="b-duration" inputmode="decimal" autocomplete="off" value="360"></label>
+          <label>Cancel window, in days<input id="b-cancel" inputmode="decimal" autocomplete="off" value="90"></label>
+        </div>
+        <label>Unlocks
+          <select id="b-steps">
+            <option value="monthly" selected>in monthly steps</option>
+            <option value="quarterly">in quarterly steps</option>
+            <option value="continuous">every second</option>
+          </select>
+        </label>
+        <div class="lf-preview" id="b-preview" aria-live="polite"></div>
+        <div class="lf-actions">
+          <button class="btn solid" type="submit" id="b-submit" data-needs-wallet disabled>Start the streams</button>
+          <label class="btn lf-file">Load a CSV file<input type="file" id="b-file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+          <button class="btn" type="button" id="b-sample" data-needs-wallet disabled>Try it with my own address</button>
+        </div>
+      </form>
+
+      <div class="live-result info" id="live-result" role="status"><p>Connect a wallet to start. You can read the call for any form below without one.</p></div>
+
+      <div class="live-cmd">
+        <p class="fine">The same call for <code>gnokey</code>, for whichever form you edited last:</p>
+        <pre class="code" id="live-cmd" tabindex="0"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">Demo</a></li>
+        <li><a href="app.html">Use it</a></li>
+        <li><a href="wallet.html">My wallet</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<script src="wallet.js" defer></script>
+<script src="session.js" defer></script>
+<script src="live.js" defer></script>
+</body>
+</html>

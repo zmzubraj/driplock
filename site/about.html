@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Driplock: why, and how it compares</title>
+<meta name="description" content="Why Driplock exists, how it compares with many vesting setups today, and what is not built yet.">
+<meta property="og:title" content="About Driplock: why, and how it compares">
+<meta property="og:description" content="Why Driplock exists, how it compares with many vesting setups today, and what is not built yet.">
+<meta name="theme-color" content="#0c4a55">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='6' fill='%230c4a55'/%3E%3Crect x='9' y='15' width='14' height='11' rx='3' fill='%2338c2d6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("anim");</script>
+</head>
+<body class="inner">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="page-top">
+  <header class="top">
+    <div class="top-row">
+      <a class="logo" href="index.html" aria-label="Driplock, home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="6"/><rect class="lv" x="9" y="15" width="14" height="11" rx="3"/></svg>
+        Driplock
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="site-nav" aria-label="Main">
+        <ul class="menus">
+          <li><details class="menu"><summary>Try it</summary><div class="menu-panel">
+            <a href="demo.html"><b>Interactive demo</b><span>Slide through a grant and watch the rules act</span></a>
+            <a href="app.html"><b>Use it on the testnet</b><span>Start, withdraw and cancel streams</span></a>
+            <a href="app.html#batch"><b>Pay a team</b><span>Up to 50 recipients in one transaction</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Learn</summary><div class="menu-panel">
+            <a href="index.html#usps"><b>What's different</b><span>The four things other vesting tools don't do</span></a>
+            <a href="about.html#compare" aria-current="page"><b>How it compares</b><span>Driplock next to many vesting setups today</span></a>
+            <a href="about.html#why"><b>Why I built it</b><span>The question behind the design</span></a>
+            <a href="about.html#next"><b>What's next</b><span>What is not built yet</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Docs</summary><div class="menu-panel">
+            <a href="docs.html#run"><b>Run it yourself</b><span>Testnet links, tests and a local node</span></a>
+            <a href="docs.html#security"><b>Security review</b><span>What an attacker's reading found</span></a>
+            <a href="docs.html#evidence"><b>On-chain evidence</b><span>Real transactions you can look up</span></a>
+            <a href="https://github.com/zmzubraj/driplock" target="_blank" rel="noopener"><b>Source on GitHub</b><span>MIT licensed</span></a>
+          </div></details></li>
+        </ul>
+      </nav>
+      <div class="wallet-slot">
+        <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+        <details class="menu wallet-menu" id="wallet-menu" hidden>
+          <summary class="wallet-btn on" id="wallet-summary">Wallet</summary>
+          <div class="menu-panel menu-right">
+            <p class="menu-meta" id="wallet-meta"></p>
+            <a href="wallet.html"><b>My wallet</b><span>Balances, incoming and outgoing streams</span></a>
+            <a id="wallet-streams" href="#" target="_blank" rel="noopener"><b>My streams on chain</b><span>The page the chain renders for you</span></a>
+            <button type="button" id="wallet-copy">Copy address</button>
+            <button type="button" id="wallet-disconnect">Disconnect</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="page-head">
+    <h1>About Driplock</h1>
+    <p>The question behind the design, a plain comparison, and what is still missing.</p>
+  </div>
+</div>
+
+<main id="main">
+<article class="essay" id="why" aria-labelledby="why-title">
+    <h2 id="why-title">Why I built it</h2>
+    <p>Most vesting contracts do their job. What they don't do is let an outsider check them. When a project says its team tokens are locked, holders usually learn the unlock dates from a tracker website, and those sites themselves tell you to verify big unlocks against the original documents.</p>
+    <p>gno.land made a different answer possible: a contract there can render its own web pages from its own state, with no server in between. So the proof can live in the same place as the lock. The cancel window and the backup key came from the same question: what would I want to know, and be protected from, if someone promised me tokens over a year?</p>
+  </article>
+
+  <section class="compare" id="compare" aria-labelledby="cmp-title">
+    <h2 id="cmp-title">How it compares</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Many vesting setups today</th><th scope="col">Driplock</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Checking a lock</th><td>A third-party tracker's copy of the schedule</td><td>A page the chain serves from the contract's own state</td></tr>
+          <tr><th scope="row">Cancelling</th><td>Often an admin can revoke at any time</td><td>Only inside a window set at creation; unlocked tokens are never taken back</td></tr>
+          <tr><th scope="row">Lost key</th><td>Everything still locked is stuck</td><td>A named backup can take over after a silence period</td></tr>
+          <tr><th scope="row">Accounting</th><td>Pooled balances with share math, the kind of bookkeeping behind the UNCX losses (about $86,000, then about $1.5 million)</td><td>Each stream holds its own exact amount</td></tr>
+          <tr><th scope="row">Records</th><td>Usually you reconstruct them yourself</td><td>A statement per address, with a CSV export</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="todo" id="next" aria-labelledby="todo-title">
+    <h2 id="todo-title">What's next</h2>
+    <ul>
+      <li>Releases tied to milestones, not only to dates.</li>
+      <li>An independent audit. What exists today is a self-review.</li>
+      <li>A mainnet release once the testnet has seen real use.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">Demo</a></li>
+        <li><a href="app.html">Use it</a></li>
+        <li><a href="wallet.html">My wallet</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<script src="wallet.js" defer></script>
+<script src="session.js" defer></script>
+</body>
+</html>

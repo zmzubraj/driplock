@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My wallet | Driplock</title>
+<meta name="description" content="Your GNOT and DRIP balances, and every vesting stream you send or receive, read live from the chain.">
+<meta property="og:title" content="My wallet | Driplock">
+<meta property="og:description" content="Your GNOT and DRIP balances, and every vesting stream you send or receive, read live from the chain.">
+<meta name="theme-color" content="#0c4a55">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='6' fill='%230c4a55'/%3E%3Crect x='9' y='15' width='14' height='11' rx='3' fill='%2338c2d6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("anim");</script>
+</head>
+<body class="inner">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="page-top">
+  <header class="top">
+    <div class="top-row">
+      <a class="logo" href="index.html" aria-label="Driplock, home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="6"/><rect class="lv" x="9" y="15" width="14" height="11" rx="3"/></svg>
+        Driplock
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="site-nav" aria-label="Main">
+        <ul class="menus">
+          <li><details class="menu"><summary>Try it</summary><div class="menu-panel">
+            <a href="demo.html"><b>Interactive demo</b><span>Slide through a grant and watch the rules act</span></a>
+            <a href="app.html"><b>Use it on the testnet</b><span>Start, withdraw and cancel streams</span></a>
+            <a href="app.html#batch"><b>Pay a team</b><span>Up to 50 recipients in one transaction</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Learn</summary><div class="menu-panel">
+            <a href="index.html#usps"><b>What's different</b><span>The four things other vesting tools don't do</span></a>
+            <a href="about.html#compare"><b>How it compares</b><span>Driplock next to many vesting setups today</span></a>
+            <a href="about.html#why"><b>Why I built it</b><span>The question behind the design</span></a>
+            <a href="about.html#next"><b>What's next</b><span>What is not built yet</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Docs</summary><div class="menu-panel">
+            <a href="docs.html#run"><b>Run it yourself</b><span>Testnet links, tests and a local node</span></a>
+            <a href="docs.html#security"><b>Security review</b><span>What an attacker's reading found</span></a>
+            <a href="docs.html#evidence"><b>On-chain evidence</b><span>Real transactions you can look up</span></a>
+            <a href="https://github.com/zmzubraj/driplock" target="_blank" rel="noopener"><b>Source on GitHub</b><span>MIT licensed</span></a>
+          </div></details></li>
+        </ul>
+      </nav>
+      <div class="wallet-slot">
+        <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+        <details class="menu wallet-menu" id="wallet-menu" hidden>
+          <summary class="wallet-btn on" id="wallet-summary">Wallet</summary>
+          <div class="menu-panel menu-right">
+            <p class="menu-meta" id="wallet-meta"></p>
+            <a href="wallet.html" aria-current="page"><b>My wallet</b><span>Balances, incoming and outgoing streams</span></a>
+            <a id="wallet-streams" href="#" target="_blank" rel="noopener"><b>My streams on chain</b><span>The page the chain renders for you</span></a>
+            <button type="button" id="wallet-copy">Copy address</button>
+            <button type="button" id="wallet-disconnect">Disconnect</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="page-head">
+    <h1>My wallet</h1>
+    <p>Everything this address sends and receives, in one place, read from the chain just now.</p>
+  </div>
+</div>
+
+<main id="main">
+<section class="dash" id="wallet" aria-labelledby="dash-title">
+    <div class="dash-inner">
+      <div class="dash-signin" id="dash-signin">
+        <h2>Connect to see your streams</h2>
+        <p>Your balances and every stream you send or receive are read from the chain. Nothing is stored by this page, and it never holds a key.</p>
+        <button type="button" class="btn solid" id="dash-connect" data-connect>Connect wallet</button>
+        <p class="fine">No wallet yet? Install <a href="https://adena.app">Adena</a> and get free testnet GNOT from the <a href="https://faucet.gno.land">faucet</a>.</p>
+      </div>
+      <div id="dash-body" hidden>
+      <div class="dash-head">
+        <div>
+          <h2 id="dash-title">Your streams</h2>
+          <p class="dash-addr"><code id="dash-addr"></code> <span id="dash-age" class="fine"></span></p>
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="btn" id="dash-refresh">Refresh</button>
+          <button type="button" class="btn" id="dash-disconnect">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="dash-cards" id="dash-balances" aria-label="Balances"></div>
+      <div class="dash-cards" id="dash-summary" aria-label="Totals by asset"></div>
+
+      <h3>Receiving</h3>
+      <div class="tbl-wrap"><table class="dash-table" id="dash-rec"></table></div>
+      <h3>Sending</h3>
+      <div class="tbl-wrap"><table class="dash-table" id="dash-send"></table></div>
+
+      <p class="fine" id="dash-note" aria-live="polite"></p>
+      <p class="fine">Every number here is read from the chain just now, not stored by this page. Open any stream for the full page the chain renders, with its own chart.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">Demo</a></li>
+        <li><a href="app.html">Use it</a></li>
+        <li><a href="wallet.html">My wallet</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<script src="wallet.js" defer></script>
+<script src="session.js" defer></script>
+<script src="dashboard.js" defer></script>
+</body>
+</html>

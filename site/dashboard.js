@@ -1,11 +1,13 @@
 // Driplock wallet dashboard: shows what the connected address receives and
-// sends, read straight from the realm. It never signs anything; the Withdraw
-// and Cancel buttons hand the call to live.js, which asks Adena.
+// sends, read straight from the realm. It never signs anything itself; the
+// Withdraw and Cancel buttons hand the call to session.js, which asks Adena.
 (function () {
   "use strict";
   var W = window.DriplockWallet;
-  var root = document.getElementById("wallet");
-  if (!W || !root) return;
+  var S = window.DriplockSession;
+  var body = document.getElementById("dash-body");
+  var signin = document.getElementById("dash-signin");
+  if (!W || !S || !body) return;
 
   function $(id) { return document.getElementById(id); }
   var el = {
@@ -79,11 +81,22 @@
     return wrap;
   }
 
+  // Withdraw and Cancel go straight to the wallet; Adena shows the call first.
   function button(label, kind, id, cls) {
     var b = node("button", "btn dash-act" + (cls ? " " + cls : ""), label);
     b.type = "button";
     b.addEventListener("click", function () {
-      document.dispatchEvent(new CustomEvent("driplock:action", { detail: { kind: kind, id: String(id) } }));
+      var withdraw = kind === "withdraw";
+      S.run({
+        build: function () {
+          var v = W.validateId(id);
+          if (!v.ok) return v;
+          return { ok: true, id: v.value, msg: withdraw ? W.withdrawMessage(S.account(), v.value) : W.cancelMessage(S.account(), v.value),
+            check: { href: W.streamUrl(v.value), label: "Stream #" + v.value } };
+        },
+        success: withdraw ? "Withdrawal sent. The payout is exactly what had vested." : "Cancel sent. The unvested part returns to the sender.",
+        after: function (links, built) { links.push({ href: W.streamUrl(built.id), label: "Stream #" + built.id }); },
+      });
     });
     return b;
   }
@@ -196,7 +209,8 @@
   document.addEventListener("driplock:connected", function (ev) {
     address = ev.detail.address;
     el.addr.textContent = address;
-    root.hidden = false;
+    body.hidden = false;
+    if (signin) signin.hidden = true;
     load();
     clearInterval(timer);
     timer = setInterval(function () {
@@ -207,7 +221,8 @@
   document.addEventListener("driplock:disconnected", function () {
     address = ""; loadedAt = 0; openRows = {};
     clearInterval(timer);
-    root.hidden = true;
+    body.hidden = true;
+    if (signin) signin.hidden = false;
   });
   // After a signed call, give the block a moment, then read again.
   document.addEventListener("driplock:tx", function () {

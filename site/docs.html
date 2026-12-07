@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs: run it, audit, evidence | Driplock</title>
+<meta name="description" content="Run Driplock yourself on the Onyx testnet or a local node, read the security review and look up the on-chain evidence.">
+<meta property="og:title" content="Docs: run it, audit, evidence | Driplock">
+<meta property="og:description" content="Run Driplock yourself on the Onyx testnet or a local node, read the security review and look up the on-chain evidence.">
+<meta name="theme-color" content="#0c4a55">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='6' fill='%230c4a55'/%3E%3Crect x='9' y='15' width='14' height='11' rx='3' fill='%2338c2d6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("anim");</script>
+</head>
+<body class="inner">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="page-top">
+  <header class="top">
+    <div class="top-row">
+      <a class="logo" href="index.html" aria-label="Driplock, home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="6"/><rect class="lv" x="9" y="15" width="14" height="11" rx="3"/></svg>
+        Driplock
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><span class="sr">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="site-nav" aria-label="Main">
+        <ul class="menus">
+          <li><details class="menu"><summary>Try it</summary><div class="menu-panel">
+            <a href="demo.html"><b>Interactive demo</b><span>Slide through a grant and watch the rules act</span></a>
+            <a href="app.html"><b>Use it on the testnet</b><span>Start, withdraw and cancel streams</span></a>
+            <a href="app.html#batch"><b>Pay a team</b><span>Up to 50 recipients in one transaction</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Learn</summary><div class="menu-panel">
+            <a href="index.html#usps"><b>What's different</b><span>The four things other vesting tools don't do</span></a>
+            <a href="about.html#compare"><b>How it compares</b><span>Driplock next to many vesting setups today</span></a>
+            <a href="about.html#why"><b>Why I built it</b><span>The question behind the design</span></a>
+            <a href="about.html#next"><b>What's next</b><span>What is not built yet</span></a>
+          </div></details></li>
+          <li><details class="menu"><summary>Docs</summary><div class="menu-panel">
+            <a href="docs.html#run" aria-current="page"><b>Run it yourself</b><span>Testnet links, tests and a local node</span></a>
+            <a href="docs.html#security"><b>Security review</b><span>What an attacker's reading found</span></a>
+            <a href="docs.html#evidence"><b>On-chain evidence</b><span>Real transactions you can look up</span></a>
+            <a href="https://github.com/zmzubraj/driplock" target="_blank" rel="noopener"><b>Source on GitHub</b><span>MIT licensed</span></a>
+          </div></details></li>
+        </ul>
+      </nav>
+      <div class="wallet-slot">
+        <button type="button" class="wallet-btn" id="wallet-connect">Connect wallet</button>
+        <details class="menu wallet-menu" id="wallet-menu" hidden>
+          <summary class="wallet-btn on" id="wallet-summary">Wallet</summary>
+          <div class="menu-panel menu-right">
+            <p class="menu-meta" id="wallet-meta"></p>
+            <a href="wallet.html"><b>My wallet</b><span>Balances, incoming and outgoing streams</span></a>
+            <a id="wallet-streams" href="#" target="_blank" rel="noopener"><b>My streams on chain</b><span>The page the chain renders for you</span></a>
+            <button type="button" id="wallet-copy">Copy address</button>
+            <button type="button" id="wallet-disconnect">Disconnect</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="page-head">
+    <h1>Docs</h1>
+    <p>How to run it, what was tested, what a self-review found, and the transactions that prove the rules.</p>
+  </div>
+</div>
+
+<main id="main">
+<section class="run" id="run" aria-labelledby="run-title">
+    <div class="run-text">
+      <h2 id="run-title">Run it yourself</h2>
+      <p>It's live on the gno.land Onyx testnet: the <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3">Driplock realm</a>, the free <a href="https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/dripdemo">DRIP demo token</a> and the <a href="https://onyx.testnets.gno.land/p/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/schedule">schedule package</a>. You can call every function from those pages with an Adena wallet, or run the whole thing locally with <code>gnodev</code>.</p>
+      <p>Streams can unlock every second or in monthly or quarterly steps. One call can set up a whole team (up to fifty people from a single payment). The schedule math is a separate package, so other contracts can import it.</p>
+      <p>There are 76 contract tests (11 for the schedule math, 65 for the contract and its pages) and 36 for the website's wallet code. To check that they actually catch mistakes, I broke the code on purpose nine times, one bug at a time. Every time, at least one test failed.</p>
+      <p><span id="security"></span>Before submitting, I reviewed the contract the way an attacker would and wrote down what I found in <a href="https://github.com/zmzubraj/driplock/blob/main/AUDIT.md">AUDIT.md</a>. Nothing let anyone take money they weren't owed, but the proof page trusted its own ledger instead of the real balance, and a stranger could crowd out someone's statement. Those are fixed in the version now on the testnet. It's a self-review, not an independent audit.</p>
+      <p><span id="evidence"></span>The rules are also visible on chain. <a href="https://github.com/zmzubraj/driplock/blob/main/docs/ONYX-EVIDENCE.md">ONYX-EVIDENCE.md</a> lists real transactions on the testnet: a cancel that refunds exactly the unvested part, a withdrawal, a backup being set, and a mistaken <code>-send</code> that the realm refuses. Each hash was checked against the chain.</p>
+    </div>
+    <pre class="code"><code>git clone https://github.com/zmzubraj/driplock
+cd driplock
+gnodev local \
+  -paths gno.land/r/zdev/driplock,gno.land/r/zdev/dripdemo
+
+<span class="c"># then open</span>
+<span class="c"># localhost:8888/r/zdev/driplock</span></code></pre>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-grid">
+    <p>Driplock is open source under the MIT license. The <a href="https://github.com/zmzubraj/driplock">source is on GitHub</a>, and issues are welcome.</p>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="demo.html">Demo</a></li>
+        <li><a href="app.html">Use it</a></li>
+        <li><a href="wallet.html">My wallet</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="docs.html">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<script src="wallet.js" defer></script>
+<script src="session.js" defer></script>
+</body>
+</html>
