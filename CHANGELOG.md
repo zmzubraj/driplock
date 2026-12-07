@@ -9,6 +9,7 @@ v3 is published at `gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock
 - The realm draws its own SVG charts: each stream page has an unlock-schedule chart (cliff, cancel window, steps), and Proof of Lock has the twelve-window unlock calendar. 7 tests.
 - `DashboardJSON(address)` returns everything an address sends and receives as one JSON document, newest 50 per side, from a free query. 5 tests.
 - 76 Gno tests in total.
+- Evidence from two different accounts: eight transactions with a second key (streams in both directions, two refusals when the wrong party calls, two exact withdrawals). `scripts/evidence-two-accounts.sh`, `docs/evidence/two-accounts/`.
 
 Website, no realm change:
 

@@ -1,0 +1,29 @@
+Enter password.
+GAS WANTED: 50000000
+GAS USED:   5609115
+HEIGHT:     1691739
+EVENTS:     []
+INFO:       vm.version=v1.8.1-rc.1
+TX HASH:    BQhyvpXY0p+SUiuO4JVTqyxeMCkUwFvFY34+a3M1K04=
+--= Error =--
+Data: driplock: only the recipient can withdraw
+Msg Traces:
+    0  github.com/gnolang/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: errors.FmtError{format:"driplock: only the recipient can withdraw", args:[]interface {}(nil)}
+Msg Traces:
+    0  /gnoroot/tm2/pkg/errors/errors.go:103 - VM panic: driplock: only the recipient can withdraw
+Stacktrace:
+panic: driplock: only the recipient can withdraw
+Withdraw at gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3/driplock.gno:214
+
+
+Stack Trace:
+    0  /gnoroot/tm2/pkg/errors/errors.go:88
+    1  /gnoroot/tm2/pkg/errors/errors.go:103
+    2  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1567
+    3  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1521
+    4  /usr/local/go/src/runtime/panic.go:783
+    5  /gnoroot/gnovm/pkg/gnolang/machine.go:1891
+... 26 more lines elided,events:[]
+--= /Error =--
+

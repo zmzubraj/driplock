@@ -1,0 +1,29 @@
+Enter password.
+GAS WANTED: 50000000
+GAS USED:   5609469
+HEIGHT:     1691737
+EVENTS:     []
+INFO:       vm.version=v1.8.1-rc.1
+TX HASH:    j5Ojtvni9F9zhm/fglSlQzlpMwCPqZw+BxA+4loZgHQ=
+--= Error =--
+Data: driplock: only the sender can cancel
+Msg Traces:
+    0  github.com/gnolang/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:--= Error =--
+Data: errors.FmtError{format:"driplock: only the sender can cancel", args:[]interface {}(nil)}
+Msg Traces:
+    0  /gnoroot/tm2/pkg/errors/errors.go:103 - VM panic: driplock: only the sender can cancel
+Stacktrace:
+panic: driplock: only the sender can cancel
+Cancel at gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3/driplock.gno:355
+
+
+Stack Trace:
+    0  /gnoroot/tm2/pkg/errors/errors.go:88
+    1  /gnoroot/tm2/pkg/errors/errors.go:103
+    2  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1567
+    3  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1521
+    4  /usr/local/go/src/runtime/panic.go:783
+    5  /gnoroot/gnovm/pkg/gnolang/machine.go:1891
+... 26 more lines elided,events:[]
+--= /Error =--
+

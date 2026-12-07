@@ -83,6 +83,25 @@ The amounts add up: 34,259 + 113,657 + 52,084 = 200,000 ugnot. Read it on the [s
 |---|---|---|---|
 | The withdrawal shown in the demo video, on the v1 realm. | `Withdraw (v1)` | 1478541 | [`caa7bab6b7f4…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xcaa7bab6b7f414468ade03a042a1bca4256a5484721801aa0d64f8537cd22226) |
 
+## Two different accounts on v3 (gnokey, 2026-12-07)
+
+Until now every signed transaction came from the deployer account, so every sender and recipient was the same address. These eight use two accounts: A is the deployer (`g1c4p2…m7s8`) and B is a second key (`g1m6wk…lfl5p`) made for this test. They were sent with `gnokey` by `scripts/evidence-two-accounts.sh`, and the raw output is in `docs/evidence/two-accounts/`.
+
+| What it shows | Call | Block | Transaction |
+|---|---|---|---|
+| A sends B 2 GNOT so B can pay gas (first attempt; B then had too little for the storage deposit, see note). | `send` | 1691633 | [`897eef7b4e1a…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x897eef7b4e1ac51be3ac147edeefe6db25b5aa06e5b8fe83d2fa3ebe5657bd6c) |
+| A sends B 6 GNOT more. | `send` | 1691734 | [`7f92bbcdb5f8…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x7f92bbcdb5f88ffcc164dc2a970d95bd0b1ee4da044eca073373e56f6b5f8538) |
+| B (second account) opens stream #8 for A: 0.4 GNOT over 90 seconds. Sender and recipient are different addresses. | `CreateCoinStreamFor` | 1691736 | [`fce1b7003b14…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xfce1b7003b1481cb6716049e95df74a9666f72b993ceca0d38d7f05be8a4541c) |
+| A tries to cancel #8. Refused: "only the sender can cancel". A is the recipient, not the sender. | `Cancel` (refused) | 1691737 | [`8f93a3b6f9e2…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x8f93a3b6f9e2f45f73866fdf8254a543396933008fa99c3e07103ee25a198074) |
+| B tries to withdraw #8. Refused: "only the recipient can withdraw". B is the sender, not the recipient. | `Withdraw` (refused) | 1691739 | [`050872be95d8…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x050872be95d8d29f92522b8ee09553ab2c5e302914c05bc5637e3e6b73352b4e) |
+| A opens stream #9 for B: 0.4 GNOT over 90 seconds. | `CreateCoinStreamFor` | 1691740 | [`10b9c44d736f…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x10b9c44d736fe48377f004242867ca80ab22af63d203a0b9ad697ace7998c25e) |
+| A, the recipient, withdraws all 400,000 ugnot of #8. | `Withdraw` | 1691790 | [`d93309faf3f7…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xd93309faf3f73e603a4ea373daf5a5d112f1248fcaa34247ebb0b266918a6e1d) |
+| B, the recipient, withdraws all 400,000 ugnot of #9. | `Withdraw` | 1691792 | [`395c396c580e…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x395c396c580e59b746c3b377e3599ff78044aaae7ef09573e3bc75a4813fbe2e) |
+
+A first attempt to create stream #8 failed before reaching a block: B held 2 GNOT, and after the 1 GNOT gas fee and the 0.4 GNOT sent into the stream, nothing was left for the storage deposit (`insufficient coins`). No block was produced and nothing was charged; the raw output is saved as `00-create-S1-failed-insufficient-deposit.txt`.
+
+The two refusals are recorded in blocks, so they have hashes. Both withdrawals paid exactly 400,000 ugnot, the full amount, and each went to the stream's recipient.
+
 ## What the new transactions prove
 
 - **Cancel pays out exactly.** Stream #6 held 300,000 ugnot. At the cancel, 86,000 had vested, so 214,000 returned to the sender and 86,000 stays with the recipient. Read it on the [stream page](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2:6).
@@ -93,7 +112,7 @@ The amounts add up: 34,259 + 113,657 + 52,084 = 200,000 ugnot. Read it on the [s
 
 ## What is not shown here
 
-- **A real wallet on a hardware-style or multi-account setup.** All signed transactions here came from one Adena account, which is also the deployer, so every sender and recipient is the same address. A second account receiving or withdrawing has not been recorded.
+- **A second account in a real wallet.** The two-account run used `gnokey`. The Adena transactions all came from one account, which is also the deployer.
 - **The gas of `DashboardJSON`.** A query does not report gas; it answered correctly with four streams.
 - **Claiming as a backup.** The shortest silence period is one day and the demo backup is an address nobody can sign for, so `ClaimAsBackup` is not run on chain. It is covered by the tests in `r/driplock/recovery_test.gno`.
 - **A cancel after the window closes.** That refusal is covered by the tests too. Stream #6's window has now closed, so the realm will also refuse a second cancel.

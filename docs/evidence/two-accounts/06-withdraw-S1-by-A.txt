@@ -1,0 +1,14 @@
+Enter password.
+(400000 int64)
+
+
+OK!
+GAS WANTED: 50000000
+GAS USED:   13647212
+HEIGHT:     1691790
+STORAGE DELTA:  -1571 bytes
+STORAGE REFUND: 157100ugnot
+TOTAL TX COST:  842900ugnot
+EVENTS:     [{"from":"g1xjjk2t8aq2k87qtyuwc3rax22vnk0hppp0nl8n","to":"g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8","coins":[{"denom":"ugnot","amount":400000}]},{"type":"StreamWithdrawn","attrs":[{"key":"id","value":"8"},{"key":"recipient","value":"g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8"},{"key":"amount","value":"400000"}],"pkg_path":"gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3"},{"bytes_delta":-1571,"fee_refund":{"denom":"ugnot","amount":157100},"pkg_path":"gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3","refund_withheld":false}]
+INFO:       
+TX HASH:    2TMJ+vP3PmA6TqNz2vWl0RLxJI/Ko0JH67CyZpGKbh0=

@@ -1,0 +1,13 @@
+Enter password.
+GAS WANTED: 50000000
+GAS USED:   19805392
+HEIGHT:     0
+EVENTS:     []
+INFO:       vm.version=v1.8.1-rc.1, suggested gas-wanted (gas used + 5%): 20795662
+TX HASH:    
+--= Error =--
+Data: storage deposit processing encountered one or more errors: lockStorageDeposit failed for realm gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3: unable to transfer deposit gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3, insufficient coins error
+Msg Traces:
+    0  github.com/gnolang/gno/tm2/pkg/errors/errors.go:103 - deliver transaction failed: log:msg:0,success:false,log:&fmt.wrapError{msg:"storage deposit processing encountered one or more errors: lockStorageDeposit failed for realm gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3: unable to transfer deposit gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3, insufficient coins error", err:(*errors.joinError)(0xc1b3891ea8)},events:[]
+--= /Error =--
+
