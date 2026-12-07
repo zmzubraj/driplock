@@ -147,6 +147,7 @@ func renderLock(assetKey string, t int64) string {
 	}
 
 	b.WriteString("## Unlock calendar\n\nWhat unlocks in each 30-day window from now.\n\n")
+	b.WriteString(calendarChart(buckets, fmtA).Render("unlocks per 30-day window") + "\n\n")
 	b.WriteString("| From | To | Unlocks | Share of what is vesting |\n| --- | --- | --- | --- |\n")
 	var later = sum.Unvested
 	for i, v := range buckets {

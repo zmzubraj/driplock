@@ -206,6 +206,7 @@ func renderStream(s *stream, t int64) string {
 	row("Unlocks", unlockStyle(s.sched.Period()))
 	row("Cancel terms", cancelTerms(s, t))
 	row("Lost-key recovery", recoveryTerms(s, t))
+	b.WriteString("\n## Unlock schedule\n\n" + vestingChart(s, t).Render("unlock schedule") + "\n")
 	b.WriteString("\n[Withdraw](" + txlink.Call("Withdraw", "id", id) + ")")
 	if s.cancelOpen(t) {
 		b.WriteString(" · [Cancel](" + txlink.Call("Cancel", "id", id) + ")")
