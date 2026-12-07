@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gno.land/p/nt/uassert/v0"
-	"gno.land/p/zdev/driplock/schedule"
+	schedule "gno.land/p/zdev/driplock/schedule/v2"
 )
 
 // chartOf returns the SVG behind the image with the given alt text on a page.

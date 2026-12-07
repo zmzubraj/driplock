@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes Driplock's three packages to the Onyx testnet, in order, waiting
+# Publishes Driplock's packages to the Onyx testnet, in order, waiting
 # for each one to be enabled before sending the next.
 #
 # Usage: [REALM=driplock/v2] scripts/deploy-onyx.sh <your g1 address> <gnokey key name>
@@ -49,11 +49,13 @@ publish() {
 }
 
 publish p/schedule "p/$ADDR/driplock/schedule" 20000000ugnot
+publish p/schedule/v2 "p/$ADDR/driplock/schedule/v2" 20000000ugnot # v4 and later: curve shapes
 publish r/dripdemo "r/$ADDR/dripdemo" 20000000ugnot
 publish r/driplock "r/$ADDR/$REALM" 50000000ugnot 250000000 # v2 needed about 120M; v3 has charts and the dashboard
 
 echo
-echo "All three packages are live:"
+echo "All packages are live:"
 echo "  $WEB/r/$ADDR/$REALM"
 echo "  $WEB/r/$ADDR/dripdemo"
 echo "  $WEB/p/$ADDR/driplock/schedule"
+echo "  $WEB/p/$ADDR/driplock/schedule/v2"

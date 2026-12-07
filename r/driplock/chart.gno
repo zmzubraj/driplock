@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gno.land/p/nt/svg/v0"
-	"gno.land/p/zdev/driplock/schedule"
+	schedule "gno.land/p/zdev/driplock/schedule/v2"
 )
 
 // Charts the realm draws for its own pages. They are SVG images built from the
@@ -19,6 +19,7 @@ const (
 
 	maxCurveSteps = 120 // a stepped curve is drawn step by step up to this many steps
 	curveSamples  = 64  // beyond that, it is sampled
+	cancelLabelW  = 112 // width reserved for the "sender can cancel" label
 )
 
 // A fixed light card reads well on both gnoweb themes.
@@ -85,6 +86,19 @@ func curveTimes(sc schedule.Schedule, extra ...int64) []int64 {
 	if cliff > start {
 		ts = append(ts, cliff-1, cliff)
 	}
+	if sc.Shape() == schedule.Tranches {
+		for _, o := range sc.TrancheOffsets() {
+			ts = append(ts, start+o-1, start+o)
+		}
+		return withExtra(ts, start, end, extra)
+	}
+	curved := sc.Shape() == schedule.EaseIn || sc.Shape() == schedule.EaseOut
+	if curved && period == 0 {
+		// A smooth curve is drawn as short straight pieces.
+		for i := int64(1); i < curveSamples; i++ {
+			ts = append(ts, cliff+(end-cliff)*i/curveSamples)
+		}
+	}
 	if period > 0 {
 		if (end-start)/period <= maxCurveSteps {
 			for t := start + period; t < end; t += period {
@@ -98,6 +112,11 @@ func curveTimes(sc schedule.Schedule, extra ...int64) []int64 {
 			}
 		}
 	}
+	return withExtra(ts, start, end, extra)
+}
+
+// withExtra adds both sides of the extra instants, then sorts and clamps.
+func withExtra(ts []int64, start, end int64, extra []int64) []int64 {
 	for _, t := range extra {
 		if t > start && t < end {
 			ts = append(ts, t, t-1)
@@ -150,7 +169,9 @@ func vestingChart(s *stream, now int64) *svg.Canvas {
 	base := chartH - chartB
 	c := chartCanvas(chartW, chartH)
 
-	// The window in which the sender may still cancel.
+	// The window in which the sender may still cancel. cancelLabelEnd is where
+	// its label stops, so the "now" label can step out of its way.
+	cancelLabelEnd := 0
 	if s.cancelUntil != 0 {
 		x2 := scaleX(s.cancelUntil, start, end)
 		r := svg.NewRectangle(chartL, chartT, x2-chartL, base-chartT, cAmber)
@@ -158,6 +179,7 @@ func vestingChart(s *stream, now int64) *svg.Canvas {
 		c.Append(r)
 		if x2-chartL > 96 {
 			c.Append(label(chartL+6, chartT+14, "sender can cancel", "#8a5a10", "start"))
+			cancelLabelEnd = chartL + 6 + cancelLabelW
 		}
 	}
 
@@ -216,7 +238,11 @@ func vestingChart(s *stream, now int64) *svg.Canvas {
 	if now > start && now < end && !s.canceled {
 		x := scaleX(now, start, end)
 		c.Append(line(x, chartT, x, base, cInk, ""))
-		c.Append(label(x+4, chartT+14, "now", cInk, "start"))
+		row := chartT + 14
+		if x+4 < cancelLabelEnd { // would sit on "sender can cancel"
+			row = chartT + 46 // below the cliff label's row too
+		}
+		c.Append(label(x+4, row, "now", cInk, "start"))
 	}
 	if now > start {
 		t := minInt64(now, end)

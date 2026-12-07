@@ -10,6 +10,7 @@ import (
 	"gno.land/p/nt/markdown/sanitize/v0"
 	"gno.land/p/nt/seqid/v0"
 	"gno.land/p/nt/svg/v0"
+	schedule "gno.land/p/zdev/driplock/schedule/v2"
 	"gno.land/r/nt/grc20reg/v0"
 )
 
@@ -203,7 +204,7 @@ func renderStream(s *stream, t int64) string {
 	row("Start", unix(s.sched.Start()))
 	row("Cliff", unix(s.sched.Cliff()))
 	row("End", unix(s.sched.End()))
-	row("Unlocks", unlockStyle(s.sched.Period()))
+	row("Unlocks", unlockStyle(s.sched))
 	row("Cancel terms", cancelTerms(s, t))
 	row("Lost-key recovery", recoveryTerms(s, t))
 	b.WriteString("\n## Unlock schedule\n\n" + vestingChart(s, t).Render("unlock schedule") + "\n")
@@ -331,11 +332,26 @@ func cancelTerms(s *stream, t int64) string {
 	}
 }
 
-func unlockStyle(period int64) string {
-	if period == 0 {
+func unlockStyle(sc schedule.Schedule) string {
+	switch sc.Shape() {
+	case schedule.Tranches:
+		return "in " + strconv.Itoa(len(sc.TrancheOffsets())) + " tranches, set when the stream was created"
+	case schedule.EaseIn:
+		return curveStyle("slowly at first, faster toward the end", sc.Period())
+	case schedule.EaseOut:
+		return curveStyle("fast at first, slower toward the end", sc.Period())
+	}
+	if sc.Period() == 0 {
 		return "continuously, every second"
 	}
-	return "in steps, every " + humanDuration(period)
+	return "in steps, every " + humanDuration(sc.Period())
+}
+
+func curveStyle(what string, period int64) string {
+	if period == 0 {
+		return what + ", every second"
+	}
+	return what + ", in steps every " + humanDuration(period)
 }
 
 // humanDuration prints seconds as the largest whole unit that fits.

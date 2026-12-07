@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"gno.land/p/nt/avl/v0"
+	schedule "gno.land/p/zdev/driplock/schedule/v2"
 	"gno.land/r/nt/grc20reg/v0"
 )
 
@@ -91,6 +92,18 @@ func writeStreamJSON(b *strings.Builder, s *stream, t int64) {
 	num("cliff", s.sched.Cliff())
 	num("end", s.sched.End())
 	num("period", s.sched.Period())
+	b.WriteString(`,"shape":` + jsonString(s.sched.Shape().String()))
+	if s.sched.Shape() == schedule.Tranches {
+		b.WriteString(`,"tranches":[`)
+		offs, cum := s.sched.TrancheOffsets(), s.sched.TrancheCumulative()
+		for i := range offs {
+			if i > 0 {
+				b.WriteString(",")
+			}
+			b.WriteString("[" + strconv.FormatInt(offs[i], 10) + "," + strconv.FormatInt(cum[i], 10) + "]")
+		}
+		b.WriteString("]")
+	}
 	num("cancelUntil", s.cancelUntil)
 	num("canceledAt", s.canceledAt)
 	b.WriteString(`,"canceled":` + strconv.FormatBool(s.canceled))

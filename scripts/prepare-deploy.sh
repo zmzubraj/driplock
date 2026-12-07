@@ -6,7 +6,8 @@
 #
 # REALM is the realm path under your namespace (default: driplock). Deployed
 # gno packages cannot change, so a fixed version goes to a new path, for
-# example REALM=driplock/v2; the schedule package and dripdemo are reused.
+# example REALM=driplock/v2; the schedule packages and dripdemo are reused.
+# v4 and later import p/schedule/v2 (curve shapes); v2 and v3 use p/schedule.
 #
 # It never signs or sends anything. You run the printed commands yourself;
 # gnokey asks for your key password.
@@ -30,7 +31,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$ROOT/gnowork.toml" "$OUT/"
 
-for pkg in p/schedule r/dripdemo r/driplock; do
+for pkg in p/schedule p/schedule/v2 r/dripdemo r/driplock; do
   mkdir -p "$OUT/$pkg"
   for f in "$ROOT/$pkg"/*.gno "$ROOT/$pkg/gnomod.toml"; do
     [[ -e "$f" ]] || continue
@@ -64,6 +65,10 @@ https://onyx.testnets.gno.land/<path> (the gpao oracle enables new packages
 after it type-checks them; a package that imports one not yet enabled fails).
 
 1) gnokey maketx addpkg -pkgdir "$OUT/p/schedule" -pkgpath gno.land/p/$ADDR/driplock/schedule \\
+     -gas-fee 1000000ugnot -gas-wanted 100000000 -max-deposit 20000000ugnot \\
+     -broadcast -chainid onyx-1 -remote $REMOTE <your-key-name>
+
+1b) gnokey maketx addpkg -pkgdir "$OUT/p/schedule/v2" -pkgpath gno.land/p/$ADDR/driplock/schedule/v2 \\
      -gas-fee 1000000ugnot -gas-wanted 100000000 -max-deposit 20000000ugnot \\
      -broadcast -chainid onyx-1 -remote $REMOTE <your-key-name>
 

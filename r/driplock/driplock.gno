@@ -30,7 +30,7 @@ import (
 
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/seqid/v0"
-	"gno.land/p/zdev/driplock/schedule"
+	schedule "gno.land/p/zdev/driplock/schedule/v2"
 	"gno.land/r/nt/grc20reg/v0"
 )
 
@@ -107,7 +107,7 @@ func Address() address { return self }
 // Times are Unix seconds: start = 0 means now, cliff = 0 means no cliff,
 // period = 0 means continuous, cancelUntil = 0 means never cancelable.
 func CreateCoinStream(cur realm, recipient address, start, cliff, end, period, cancelUntil int64) uint64 {
-	return createCoin(0, cur, recipient, terms{start, cliff, end, period, cancelUntil})
+	return createCoin(0, cur, recipient, terms{start: start, cliff: cliff, end: end, period: period, cancelUntil: cancelUntil})
 }
 
 func createCoin(_ int, rlm realm, recipient address, tm terms) uint64 {
@@ -123,6 +123,29 @@ func createCoin(_ int, rlm realm, recipient address, tm terms) uint64 {
 // to cliffSeconds gives the usual "can only be canceled before the cliff".
 func CreateCoinStreamFor(cur realm, recipient address, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds int64) uint64 {
 	return createCoin(0, cur, recipient, relativeTerms(cliffSeconds, durationSeconds, periodSeconds, cancelSeconds))
+}
+
+// CreateCoinStreamShaped is CreateCoinStreamFor with a curve. shape is one of
+// "linear", "ease-in" (slow start, fast finish) or "ease-out" (fast start,
+// slow finish). The curve decides how much has vested at any moment, so the
+// unvested part that Cancel refunds follows it too. With periodSeconds > 0 the
+// curve is read only at whole steps.
+func CreateCoinStreamShaped(cur realm, recipient address, shape string, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds int64) uint64 {
+	tm := relativeTerms(cliffSeconds, durationSeconds, periodSeconds, cancelSeconds)
+	tm.shape = parseShape(shape)
+	return createCoin(0, cur, recipient, tm)
+}
+
+// CreateCoinStreamTranches opens a stream that unlocks in chosen tranches.
+// offsets are seconds after now, rising, and the last one is the duration;
+// shares are basis points of the total (they must add up to 10000), both
+// comma-separated lists of equal length, for example offsets "2592000,5184000"
+// with shares "2500,7500" releases 25% after 30 days and the rest after 60.
+// At most 24 tranches. A tranche releases floor(total * running share / 10000),
+// so everything is out by the last offset.
+func CreateCoinStreamTranches(cur realm, recipient address, offsets, shares string, cliffSeconds, cancelSeconds int64) uint64 {
+	tm := trancheTerms(offsets, shares, cliffSeconds, cancelSeconds)
+	return createCoin(0, cur, recipient, tm)
 }
 
 // CreateCoinStreamBatch opens one stream per recipient from a single -send,
@@ -180,7 +203,7 @@ func CreateCoinStreamBatch(cur realm, recipients, amounts string, cliffSeconds, 
 // The schedule arguments work as in CreateCoinStream.
 func CreateGRC20Stream(cur realm, recipient address, tokenKey string, amount, start, cliff, end, period, cancelUntil int64) uint64 {
 	refuseSend(0, cur)
-	return createGRC20(0, cur, recipient, tokenKey, amount, terms{start, cliff, end, period, cancelUntil})
+	return createGRC20(0, cur, recipient, tokenKey, amount, terms{start: start, cliff: cliff, end: end, period: period, cancelUntil: cancelUntil})
 }
 
 func createGRC20(_ int, rlm realm, recipient address, tokenKey string, amount int64, tm terms) uint64 {
@@ -203,6 +226,21 @@ func createGRC20(_ int, rlm realm, recipient address, tokenKey string, amount in
 func CreateGRC20StreamFor(cur realm, recipient address, tokenKey string, amount, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds int64) uint64 {
 	refuseSend(0, cur)
 	return createGRC20(0, cur, recipient, tokenKey, amount, relativeTerms(cliffSeconds, durationSeconds, periodSeconds, cancelSeconds))
+}
+
+// CreateGRC20StreamShaped is CreateCoinStreamShaped for a GRC20 token.
+func CreateGRC20StreamShaped(cur realm, recipient address, tokenKey string, amount int64, shape string, cliffSeconds, durationSeconds, periodSeconds, cancelSeconds int64) uint64 {
+	refuseSend(0, cur)
+	tm := relativeTerms(cliffSeconds, durationSeconds, periodSeconds, cancelSeconds)
+	tm.shape = parseShape(shape)
+	return createGRC20(0, cur, recipient, tokenKey, amount, tm)
+}
+
+// CreateGRC20StreamTranches is CreateCoinStreamTranches for a GRC20 token.
+func CreateGRC20StreamTranches(cur realm, recipient address, tokenKey string, amount int64, offsets, shares string, cliffSeconds, cancelSeconds int64) uint64 {
+	refuseSend(0, cur)
+	tm := trancheTerms(offsets, shares, cliffSeconds, cancelSeconds)
+	return createGRC20(0, cur, recipient, tokenKey, amount, tm)
 }
 
 // Withdraw pays the recipient everything vested and not yet withdrawn.
@@ -397,9 +435,10 @@ type StreamInfo struct {
 	Start        int64
 	Cliff        int64
 	End          int64
-	Period       int64 // step length in seconds, 0 = continuous
-	Cancelable   bool  // true if the stream had a cancel window at creation
-	CancelUntil  int64 // the window closes at this time (0 = never cancelable)
+	Period       int64  // step length in seconds, 0 = continuous
+	Shape        string // "linear", "ease-in", "ease-out" or "tranches"
+	Cancelable   bool   // true if the stream had a cancel window at creation
+	CancelUntil  int64  // the window closes at this time (0 = never cancelable)
 	Canceled     bool
 	CanceledAt   int64
 	Withdrawn    int64
@@ -482,6 +521,46 @@ func refuseSend(_ int, rlm realm) {
 // terms are a stream's timing rules, as given by the caller.
 type terms struct {
 	start, cliff, end, period, cancelUntil int64
+	shape                                  schedule.Shape
+	offsets, shares                        []int64 // tranches only: offsets after start, shares in basis points
+}
+
+func parseShape(name string) schedule.Shape {
+	sh, err := schedule.ParseShape(name)
+	if err != nil || sh == schedule.Tranches {
+		panic("driplock: shape must be linear, ease-in or ease-out (use the Tranches functions for tranches)")
+	}
+	return sh
+}
+
+// trancheTerms turns two comma-separated lists into tranche terms, relative to now.
+func trancheTerms(offsets, shares string, cliffSeconds, cancelSeconds int64) terms {
+	offs := parseInts(offsets, "offsets")
+	shs := parseInts(shares, "shares")
+	if len(offs) == 0 || len(offs) != len(shs) {
+		panic("driplock: offsets and shares must be non-empty lists of the same length")
+	}
+	if len(offs) > schedule.MaxTranches {
+		panic("driplock: at most " + strconv.Itoa(schedule.MaxTranches) + " tranches")
+	}
+	tm := relativeTerms(cliffSeconds, offs[len(offs)-1], 0, cancelSeconds)
+	tm.shape = schedule.Tranches
+	tm.offsets = offs
+	tm.shares = shs
+	return tm
+}
+
+func parseInts(list, what string) []int64 {
+	parts := splitList(list)
+	out := make([]int64, len(parts))
+	for i, p := range parts {
+		v, err := strconv.ParseInt(p, 10, 64)
+		if err != nil || v <= 0 {
+			panic("driplock: " + what + " #" + strconv.Itoa(i+1) + " must be a positive integer")
+		}
+		out[i] = v
+	}
+	return out
 }
 
 // relativeTerms turns durations from now (in seconds) into absolute terms.
@@ -552,6 +631,7 @@ func store(sender, recipient address, kind assetKind, asset string, sched schedu
 		"cliff", strconv.FormatInt(sched.Cliff(), 10),
 		"end", strconv.FormatInt(sched.End(), 10),
 		"period", strconv.FormatInt(sched.Period(), 10),
+		"shape", sched.Shape().String(),
 		"cancel_until", strconv.FormatInt(cancelUntil, 10),
 	)
 	return uint64(id)
@@ -570,7 +650,13 @@ func mustTerms(total int64, tm terms) (schedule.Schedule, int64) {
 	if tm.end <= t {
 		panic("driplock: end must be in the future")
 	}
-	sched, err := schedule.NewStepped(total, tm.start, tm.cliff, tm.end, tm.period)
+	var sched schedule.Schedule
+	var err error
+	if tm.shape == schedule.Tranches {
+		sched, err = schedule.NewTranches(total, tm.start, tm.cliff, tm.end, tm.offsets, tm.shares)
+	} else {
+		sched, err = schedule.NewShaped(total, tm.start, tm.cliff, tm.end, tm.period, tm.shape)
+	}
 	if err != nil {
 		panic("driplock: " + err.Error())
 	}
@@ -697,6 +783,7 @@ func (s *stream) info(t int64) StreamInfo {
 		Cliff:        s.sched.Cliff(),
 		End:          s.sched.End(),
 		Period:       s.sched.Period(),
+		Shape:        s.sched.Shape().String(),
 		Cancelable:   s.cancelUntil != 0,
 		CancelUntil:  s.cancelUntil,
 		Canceled:     s.canceled,
