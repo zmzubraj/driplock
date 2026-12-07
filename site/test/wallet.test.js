@@ -305,3 +305,59 @@ test("reconnect only reads the shared account and never prompts", async () => {
   const broken = { GetAccount: async () => { throw new Error("locked"); } };
   assert.equal(await W.reconnect(broken), null);
 });
+
+// ---- batch payroll ----
+
+const sched = { cliffDays: "90", durationDays: "360", steps: "monthly", cancelDays: "90" };
+
+test("parseBatch reads address and amount lines in common layouts", () => {
+  const text = [
+    "address,amount", "# the core team", "", `${ME}, 40`, `${OTHER}\t30.5`, `  ${ME} = 0.000001  `, `${OTHER};2`,
+  ].join("\n");
+  const r = W.parseBatch(text);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.rows.map((x) => x.ugnot), [40000000, 30500000, 1, 2000000]);
+  assert.deepEqual(r.rows.map((x) => x.line), [4, 5, 6, 7]);
+});
+
+test("parseBatch names the line that is wrong", () => {
+  const r = W.parseBatch([`${ME}, 10`, "bob, 5", `${ME}, 0`, `${ME}`, `${ME}, 1, 2`, `${ME}, 1e3`].join("\n"));
+  assert.equal(r.rows.length, 1);
+  assert.equal(r.errors.length, 5);
+  assert.match(r.errors[0], /^Line 2: .*valid g1/);
+  assert.match(r.errors[1], /^Line 3: .*positive amount/);
+  assert.match(r.errors[2], /^Line 4: write an address and an amount/);
+  assert.match(r.errors[3], /^Line 5: write an address and an amount/);
+  assert.match(r.errors[4], /^Line 6: .*positive amount/);
+});
+
+test("an empty list and an oversize list are rejected", () => {
+  assert.match(W.parseBatch("  \n# only a note").errors[0], /at least one line/);
+  const big = Array.from({ length: 51 }, () => `${ME}, 1`).join("\n");
+  assert.match(W.parseBatch(big).errors.join(" "), /at most 50 recipients; this one has 51/);
+  assert.equal(W.parseBatch(Array.from({ length: 50 }, () => `${ME}, 1`).join("\n")).errors.length, 0);
+});
+
+test("a team payment becomes one CreateCoinStreamBatch call with the exact sum", () => {
+  const r = W.validateBatch({ list: `${ME}, 40\n${OTHER}, 30.5\n${ME}, 0.5`, ...sched });
+  assert.ok(r.ok, r.errors.join("; "));
+  const msg = W.batchMessage(ME, r.value);
+  assert.equal(msg.value.func, "CreateCoinStreamBatch");
+  assert.equal(msg.value.send, "71000000ugnot");
+  assert.deepEqual(msg.value.args, [`${ME},${OTHER},${ME}`, "40000000,30500000,500000", "7776000", "31104000", "2592000", "7776000"]);
+  const sum = msg.value.args[1].split(",").reduce((a, b) => a + Number(b), 0);
+  assert.equal(`${sum}ugnot`, msg.value.send);
+});
+
+test("a team payment also checks the schedule", () => {
+  const r = W.validateBatch({ list: `${ME}, 1`, ...sched, cancelDays: "400" });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join(" "), /cancel window/);
+  assert.match(W.gnokeyCommand(W.batchMessage(ME, W.validateBatch({ list: `${ME}, 1`, ...sched }).value)), /-func CreateCoinStreamBatch/);
+});
+
+test("validateCreate still reports the same errors after the schedule split", () => {
+  const r = W.validateCreate({ ...base, amount: "x", durationDays: "0" });
+  assert.equal(r.ok, false);
+  assert.equal(r.errors.length, 2);
+});

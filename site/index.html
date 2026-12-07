@@ -233,6 +233,32 @@
         </div>
       </div>
 
+      <form id="f-batch" class="lf lf-batch" aria-labelledby="fb-title" novalidate>
+        <h3 id="fb-title">Pay a team</h3>
+        <p class="lf-note">One transaction opens one stream per person, all on the same schedule. GNOT only, up to 50 people. Write one line each: an address and an amount in GNOT.</p>
+        <label>Recipients <span class="lf-hint">for example g1..., 12.5</span>
+          <textarea id="b-list" rows="6" spellcheck="false" autocomplete="off" placeholder="g1..., 40&#10;g1..., 30&#10;g1..., 30"></textarea>
+        </label>
+        <div class="lf-row three">
+          <label>Cliff, in days<input id="b-cliff" inputmode="decimal" autocomplete="off" value="90"></label>
+          <label>Duration, in days<input id="b-duration" inputmode="decimal" autocomplete="off" value="360"></label>
+          <label>Cancel window, in days<input id="b-cancel" inputmode="decimal" autocomplete="off" value="90"></label>
+        </div>
+        <label>Unlocks
+          <select id="b-steps">
+            <option value="monthly" selected>in monthly steps</option>
+            <option value="quarterly">in quarterly steps</option>
+            <option value="continuous">every second</option>
+          </select>
+        </label>
+        <div class="lf-preview" id="b-preview" aria-live="polite"></div>
+        <div class="lf-actions">
+          <button class="btn solid" type="submit" id="b-submit" data-needs-wallet disabled>Start the streams</button>
+          <label class="btn lf-file">Load a CSV file<input type="file" id="b-file" accept=".csv,.txt,text/csv,text/plain" hidden></label>
+          <button class="btn" type="button" id="b-sample" data-needs-wallet disabled>Try it with my own address</button>
+        </div>
+      </form>
+
       <div class="live-result info" id="live-result" role="status"><p>Connect a wallet to start. You can read the call for any form below without one.</p></div>
 
       <div class="live-cmd">

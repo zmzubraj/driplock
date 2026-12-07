@@ -55,6 +55,18 @@
     if (!ADDRESS_RE.test(recipient)) errors.push("The recipient must be a valid g1... address.");
     var ugnot = parseGnot(p.amount);
     if (ugnot < 0) errors.push("The amount must be a positive number of " + unit + " with at most 6 decimals.");
+    var sc = validateSchedule(p);
+    errors = errors.concat(sc.errors);
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      value: { recipient: recipient, ugnot: ugnot, cliff: sc.value.cliff, duration: sc.value.duration, period: sc.value.period, cancel: sc.value.cancel },
+    };
+  }
+
+  // The schedule part shared by single and batch creation.
+  function validateSchedule(p) {
+    var errors = [];
     var duration = daysToSeconds(p.durationDays);
     var cliff = daysToSeconds(p.cliffDays);
     var cancel = daysToSeconds(p.cancelDays);
@@ -64,11 +76,55 @@
     var period = Object.prototype.hasOwnProperty.call(STEPS, p.steps) ? STEPS[p.steps] : NaN;
     if (isNaN(period)) errors.push("Choose how the stream unlocks.");
     else if (duration >= 1 && period > duration) errors.push("A step cannot be longer than the whole duration.");
+    return { errors: errors, value: { cliff: cliff, duration: duration, period: period, cancel: cancel } };
+  }
+
+  var MAX_BATCH = 50; // the realm's MaxBatch
+
+  // Reads a payroll list: one "address, amount" per line. Commas, tabs,
+  // spaces or = may separate the two. Blank lines and lines starting with #
+  // are skipped, and so is a header line such as "address,amount".
+  function parseBatch(text) {
+    var rows = [], errors = [];
+    String(text || "").split(/\r?\n/).forEach(function (raw, i) {
+      var line = raw.trim();
+      if (!line || line.charAt(0) === "#") return;
+      var parts = line.split(/[\s,;=]+/).filter(Boolean);
+      if (rows.length === 0 && errors.length === 0 && parts.length === 2 && /^address$/i.test(parts[0])) return;
+      var n = i + 1;
+      if (parts.length !== 2) { errors.push("Line " + n + ": write an address and an amount, for example g1..., 12.5"); return; }
+      var ugnot = parseGnot(parts[1]);
+      if (!ADDRESS_RE.test(parts[0])) errors.push("Line " + n + ": " + parts[0].slice(0, 12) + "... is not a valid g1... address.");
+      else if (ugnot < 0) errors.push("Line " + n + ": " + parts[1].slice(0, 14) + " is not a positive amount with at most 6 decimals.");
+      else rows.push({ line: n, recipient: parts[0], ugnot: ugnot });
+    });
+    if (rows.length === 0 && errors.length === 0) errors.push("Add at least one line: an address and an amount.");
+    if (rows.length > MAX_BATCH) errors.push("A batch holds at most " + MAX_BATCH + " recipients; this one has " + rows.length + ".");
+    return { rows: rows, errors: errors };
+  }
+
+  // One payment for the whole team: every recipient gets the same schedule.
+  function validateBatch(p) {
+    var list = parseBatch(p.list);
+    var sc = validateSchedule(p);
+    var errors = list.errors.concat(sc.errors);
+    var total = 0;
+    list.rows.forEach(function (r) { total += r.ugnot; });
+    if (!Number.isSafeInteger(total)) errors.push("The total is too large.");
     return {
       ok: errors.length === 0,
       errors: errors,
-      value: { recipient: recipient, ugnot: ugnot, cliff: cliff, duration: duration, period: period, cancel: cancel },
+      rows: list.rows,
+      value: { rows: list.rows, total: total, cliff: sc.value.cliff, duration: sc.value.duration, period: sc.value.period, cancel: sc.value.cancel },
     };
+  }
+
+  function batchMessage(caller, v) {
+    return callMessage(caller, "CreateCoinStreamBatch", [
+      v.rows.map(function (r) { return r.recipient; }).join(","),
+      v.rows.map(function (r) { return r.ugnot; }).join(","),
+      v.cliff, v.duration, v.period, v.cancel,
+    ], v.total);
   }
 
   function validateId(text) {
@@ -331,6 +387,10 @@
     readRealmAddress: readRealmAddress,
     parseGnot: parseGnot,
     daysToSeconds: daysToSeconds,
+    parseBatch: parseBatch,
+    validateBatch: validateBatch,
+    batchMessage: batchMessage,
+    MAX_BATCH: MAX_BATCH,
     validateCreate: validateCreate,
     validateId: validateId,
     createMessage: createMessage,

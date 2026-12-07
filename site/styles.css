@@ -330,3 +330,18 @@ input[type="range"] { width: 100%; margin: 12px 0 4px; accent-color: var(--drip)
 .dash-more { color: var(--ink-2); font-size: 14px; padding: 12px 14px; }
 .dash .fine { color: var(--ink-2); margin: 12px 0 0; }
 @media (max-width: 560px) { .dash-detail { grid-template-columns: 1fr; } }
+
+/* ---- batch payroll form ---- */
+.lf-batch { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 26px; max-width: 760px; }
+.lf textarea { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; font: 400 15px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.lf textarea::placeholder { color: #7b8c92; }
+.lf-preview { margin: 4px 0 16px; font-size: 14px; color: var(--ink-2); }
+.lf-preview ul { margin: 6px 0 0; padding-left: 20px; }
+.lf-preview .bad { color: #9b2c1f; }
+.lf-preview table { border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.lf-preview td, .lf-preview th { padding: 3px 18px 3px 0; text-align: left; font-weight: 400; }
+.lf-preview th { color: var(--ink-2); font-weight: 600; }
+.lf-preview .total td { border-top: 1px solid var(--line); font-weight: 700; color: var(--ink); }
+.lf-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+.lf .lf-file { margin: 0; cursor: pointer; }
+.lf input[hidden] { display: none; }
