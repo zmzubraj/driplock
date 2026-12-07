@@ -2,6 +2,23 @@
 
 Gno packages cannot be changed once published, so each realm release goes to a new path. The `p/schedule` package and the `r/dripdemo` token are shared by every release.
 
+## v3 and the multi-page site (2026-12-07)
+
+v3 is published at `gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3` (realm address `g1xjjk2t8aq2k87qtyuwc3rax22vnk0hppp0nl8n`), height 1688054. The escrow, payment and cancel rules are the v2 code. It adds read-only features:
+
+- The realm draws its own SVG charts: each stream page has an unlock-schedule chart (cliff, cancel window, steps), and Proof of Lock has the twelve-window unlock calendar. 7 tests.
+- `DashboardJSON(address)` returns everything an address sends and receives as one JSON document, newest 50 per side, from a free query. 5 tests.
+- 76 Gno tests in total.
+
+Website, no realm change:
+
+- The site is six pages with header menus (Try it, Learn, Docs): home, interactive demo, use it, My wallet, about, docs. The home page keeps the hero, the four differences and links to the rest.
+- Connect wallet sits in the header, stays connected across pages, and has My wallet under it.
+- My wallet shows balances, what is ready to withdraw, what is locked, and every stream the address sends or receives, from `DashboardJSON`.
+- Team payments: paste `address, amount` lines or load a CSV, up to 50 recipients in one `CreateCoinStreamBatch` call.
+- GRC20 streams with the free DRIP token: Approve and create go in one wallet request. This path and the batch form have been exercised against mock wallets only, not yet with a real Adena.
+- 45 JavaScript tests (36 wallet module, 9 page structure).
+
 ## Website and evidence (2026-11-30)
 
 No realm change; v2 stays as published.

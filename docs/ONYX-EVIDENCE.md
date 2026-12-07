@@ -8,7 +8,7 @@ Verify any row yourself:
 curl -s "https://rpc.onyx.testnets.gno.land:443/tx?hash=0x<hash>"
 ```
 
-The realm: [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2). Raw `gnokey` output for the transactions recorded by [`scripts/evidence-onyx.sh`](../scripts/evidence-onyx.sh) is kept in [`evidence/`](evidence/).
+The current realm is v3: [`r/g1c4p2…m7s8/driplock/v3`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v3). Most of the evidence below was recorded on v2, [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2); v3 keeps the same escrow, payment and cancel code and adds charts and `DashboardJSON`. Raw `gnokey` output for the transactions recorded by [`scripts/evidence-onyx.sh`](../scripts/evidence-onyx.sh) is kept in [`evidence/`](evidence/).
 
 ## Deployment
 
@@ -26,6 +26,32 @@ The realm: [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4
 | Mints 1,000 DRIP, the free demo token. | `Faucet (dripdemo)` | 1479204 | [`a3c9855e1261…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xa3c9855e126113e9020e0f07090afd077b8bbd8cc16b3eba0062d517820021da) |
 | Lets the Driplock v2 realm pull 400 DRIP. | `Approve (dripdemo)` | 1479206 | [`df4d67574d55…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xdf4d67574d55ad5e446f8e52ea79bb47c86772346cf1d9b1be8810d968a2e555) |
 | Opens a 400 DRIP stream by pulling the approved tokens. | `CreateGRC20StreamFor` | 1479208 | [`c0c940a28228…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xc0c940a28228ffa46159053dab99472737d8f520845ec7ff4365bfc9cdefeeba) |
+
+## v3 deployment and demo streams (2026-12-07)
+
+| What it shows | Call | Block | Transaction |
+|---|---|---|---|
+| Publishes the v3 realm (on-chain charts and `DashboardJSON`). Gas used 81,936,290. | `addpkg` | 1688054 | [`30e85586b6cf…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x30e85586b6cf631d914cc6cd7e1455f7d1ffc5fef1d1d483da213eb63d8f6f4d) |
+| Stream #1: 12 GNOT team grant, monthly steps, 3-month cliff, cancelable only before the cliff. | `CreateCoinStreamFor` | 1688077 | [`589fd031880d…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x589fd031880dc5cfbe0023eecfbf4278ef9e7c7c141504be98293b016e1e7747) |
+| Stream #2: 6 GNOT advisor stream, continuous, never cancelable. | `CreateCoinStreamFor` | 1688079 | [`3d6a122b518c…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x3d6a122b518ce913245056971a59c626464bc35f8781a6a02fe7e368630ee060) |
+| Stream #3: 2 GNOT over 10 minutes. | `CreateCoinStreamFor` | 1688080 | [`8fd5a2e7cdf0…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x8fd5a2e7cdf0e555f84f09886c24827449f4ba8a0b689079e267cce368967fee) |
+| Mints 1,000 DRIP, the free demo token. | `Faucet (dripdemo)` | 1688082 | [`0d5933c4ec14…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x0d5933c4ec1443ca0c063bca6f06b75b94d15e6f6765a554ef0bf59b0fc827bd) |
+| Lets the v3 realm pull 400 DRIP. | `Approve (dripdemo)` | 1688084 | [`df11801e5a99…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xdf11801e5a9974aeb2c402ad0c3443c483880eafd18a6a7047775c9ebe9967fa) |
+| Stream #4: 400 DRIP, pulled from the approved tokens. | `CreateGRC20StreamFor` | 1688086 | [`f97a7158e2a4…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xf97a7158e2a4ca0d7bcd6b1cc14961e1907949c5fffa3e2bc79c4937f6d86539) |
+
+After these, `DashboardJSON` for the deployer address on v3 lists all four streams, and the lock and statement pages return 200 with a chart.
+
+## Signed in a real wallet (Adena, v2, 2026-12-07)
+
+These three were sent from the website's Use it page by an Adena wallet, not by `gnokey`. They are stream #7 on v2: 0.2 GNOT over 864 seconds, cancelable for the whole 864 seconds.
+
+| What it shows | Call | Block | Transaction |
+|---|---|---|---|
+| Opens stream #7 from the website. The `StreamCreated` event carries the exact terms. | `CreateCoinStreamFor` | 1687349 | [`d9f1556a7a84…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xd9f1556a7a84320e502c51770c6c7dc16f5e7b8f3d47dbbb1d5d7f8a154c9c63) |
+| Recipient withdraws what had vested so far: 34,259 ugnot. | `Withdraw` | 1687389 | [`87fa2aa1cf63…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0x87fa2aa1cf637afcb7414763c5f11c42d39533588001bf55433e5e9063d37731) |
+| Sender cancels inside the window. 52,084 ugnot returns at once; the vested 147,916 ugnot stays with the recipient (34,259 already withdrawn, 113,657 still claimable). | `Cancel` | 1687520 | [`b1d13bd9c00b…`](https://rpc.onyx.testnets.gno.land:443/tx?hash=0xb1d13bd9c00b6eda600ccca39f1be1f477a86d407bb6baca30b7685142d03d73) |
+
+The amounts add up: 34,259 + 113,657 + 52,084 = 200,000 ugnot. Read it on the [stream page](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2:7).
 
 ## New transactions recorded for this document (v2)
 
@@ -49,10 +75,13 @@ The realm: [`r/g1c4p2…m7s8/driplock/v2`](https://onyx.testnets.gno.land/r/g1c4
 - **Cancel pays out exactly.** Stream #6 held 300,000 ugnot. At the cancel, 86,000 had vested, so 214,000 returned to the sender and 86,000 stays with the recipient. Read it on the [stream page](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2:6).
 - **Withdrawals pay what has vested.** Stream #5 vested its full 500,000 ugnot over 90 seconds, and the withdrawal paid exactly 500,000. See its [stream page](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2:5) and the [statement for the address](https://onyx.testnets.gno.land/r/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8/driplock/v2:statement/g1c4p2qq2l7ndqrn7weez9z53x99mtv5rcxhm7s8).
 - **A mistaken `-send` cannot trap coins.** The refused call changed no balance. This closes finding F2 of the [security review](../AUDIT.md).
+- **A real wallet works end to end.** The Adena-signed create, withdraw and cancel on stream #7 show the website's buttons produce valid calls, and the amounts reconcile to the ugnot.
 - **Recovery is configured on chain.** `SetBackup` emitted `StreamBackupSet` with a 86,400-second silence period.
 
 ## What is not shown here
 
+- **v3 with a real wallet.** The Adena transactions above ran on v2, before v3 existed. The My wallet page, the team payment form and the DRIP flow (Approve and create in one request) have been run on v3 only against mock wallets, with real chain reads for My wallet. A signed transaction from them is still to be recorded.
+- **The gas of `DashboardJSON`.** A query does not report gas; it answered correctly with four streams.
 - **Claiming as a backup.** The shortest silence period is one day and the demo backup is an address nobody can sign for, so `ClaimAsBackup` is not run on chain. It is covered by the tests in `r/driplock/recovery_test.gno`.
 - **A cancel after the window closes.** That refusal is covered by the tests too. Stream #6's window has now closed, so the realm will also refuse a second cancel.
 
